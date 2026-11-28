@@ -12,7 +12,7 @@
 
   var T = {
     appName: 'Luka rezervacijos',
-    tabs: { list: 'Sąrašas', book: 'Nauja', remind: 'Priminimai', more: 'Nustatymai' },
+    tabs: { plan: 'Salė', list: 'Sąrašas', book: 'Nauja', remind: 'Priminimai', more: 'Nustatymai' },
     today: 'Šiandien', tomorrow: 'Rytoj', otherDate: 'Kita data', back: 'Atgal',
     loading: 'Kraunama…',
     network: 'Nėra ryšio su sąrašu. Patikrinkite internetą ir bandykite dar kartą.',
@@ -64,7 +64,6 @@
     summary: function (n, p) { return n + ' ' + plural(n, 'rezervacija', 'rezervacijos', 'rezervacijų') + ' · ' + p + ' ' + plural(p, 'žmogus', 'žmonės', 'žmonių'); },
     empty: 'Šiai dienai rezervacijų nėra.',
     cancelledTitle: 'Atšauktos',
-    src: { puslapis: 'puslapis', telefonu: 'telefonu' },
     call: 'Skambinti',
     cancel: 'Atšaukti',
     cancelQ: 'Atšaukti rezervaciją?',
@@ -153,6 +152,8 @@
     prevMonth: 'Ankstesnis mėnuo', nextMonth: 'Kitas mėnuo',
     calClosed: 'Pilkos dienos: restoranas nedirba.',
     months: ['sausis', 'vasaris', 'kovas', 'balandis', 'gegužė', 'birželis', 'liepa', 'rugpjūtis', 'rugsėjis', 'spalis', 'lapkritis', 'gruodis'],
+    monthsGen: ['sausio', 'vasario', 'kovo', 'balandžio', 'gegužės', 'birželio', 'liepos', 'rugpjūčio', 'rugsėjo', 'spalio', 'lapkričio', 'gruodžio'],
+    monthsShort: ['saus.', 'vas.', 'kov.', 'bal.', 'geg.', 'birž.', 'liep.', 'rugpj.', 'rugs.', 'spal.', 'lapkr.', 'gruod.'],
     // search
     searchPh: 'Ieškoti pagal vardą ar telefoną',
     searchLabel: 'Paieška',
@@ -201,7 +202,72 @@
     reopen: 'Atšaukti uždarymą',
     reopenQ: 'Atšaukti uždarymą?',
     reopenText: 'Rezervacijos tuo metu vėl bus priimamos.',
-    reopened: 'Uždarymas atšauktas. Rezervacijos vėl priimamos.'
+    reopened: 'Uždarymas atšauktas. Rezervacijos vėl priimamos.',
+    // floor plan and tables
+    legendFree: 'Laisvi', legendRes: 'Rezervuoti', legendSeat: 'Sėdi',
+    table: 'Stalas', tableChange: 'Keisti', tableDone: 'Gerai',
+    seatsN: function (n) { return n + ' ' + plural(n, 'vieta', 'vietos', 'vietų'); },
+    tableFree: 'Laisvas',
+    tableNone: 'Tuo laiku tokiai grupei laisvo stalo nėra. Pasirinkite stalus patys.',
+    tablePickHelp: 'Pažymėkite vieną ar kelis stalus. Sujungtų stalų vietos sumuojamos.',
+    tableNeed: 'Pasirinkite stalą.',
+    tableSmall: function (n) { return 'Pažymėtuose staluose tik ' + n + ' ' + plural(n, 'vieta', 'vietos', 'vietų') + '.'; },
+    tableTaken: function (t, n, time) { return 'Stalas ' + t + ' jau užimtas' + (n ? ': ' + n + (time ? ', ' + time : '') : '') + '. Pasirinkite kitą.'; },
+    tableClosed: 'Terasa uždaryta',
+    seat: 'Atsisėdo', left: 'Išėjo', move: 'Perkelti', stillSeated: 'Dar sėdi',
+    moveTitle: function (n) { return 'Perkelti: ' + n; },
+    moved: 'Perkelta.',
+    seatedSince: function (t) { return 'Sėdi nuo ' + t; },
+    nextRes: 'Rezervuota',
+    walkin: 'Pasodinti be rezervacijos',
+    walkinName: 'Vardas (nebūtina)',
+    walkinBtn: 'Pasodinti',
+    walkinDone: function (t) { return 'Pasodinta prie ' + t + '.'; },
+    joinTables: 'Prijungti stalus',
+    daySeats: 'Vietų prie stalo šiai dienai',
+    daySeatsReset: 'Kaip įprasta',
+    tagWaiting: 'laukia', tagLeft: 'išėjo',
+    noName: 'Be rezervacijos',
+    // waiting list
+    queueTitle: 'Laukia vietos',
+    queueAdd: 'Įrašyti laukiantį',
+    queueName: 'Vardas',
+    queuePhone: 'Telefonas (nebūtina)',
+    queueBtn: 'Įrašyti',
+    queueAdded: 'Įrašyta į laukiančiųjų sąrašą.',
+    queueSince: function (t) { return 'laukia nuo ' + t; },
+    queueFits: function (t) { return 'Laisvas stalas ' + t; },
+    queueSeat: 'Pasodinti',
+    queueRemove: 'Išbraukti',
+    queueRemoved: 'Išbraukta iš sąrašo.',
+    queueFreed: function (t, n) { return 'Stalas ' + t + ' laisvas. Jis tinka laukiančiam: ' + n + '.'; },
+    queueNone: 'Niekas nelaukia.',
+    comingTitle: 'Dar atvyks šiandien',
+    comingNone: 'Šiandien daugiau rezervacijų nėra.',
+    // terrace and weather
+    terraceOpen: 'Terasa atidaryta',
+    terraceClosed: 'Terasa šiai dienai uždaryta. Naujų rezervacijų terasoje nebus.',
+    terraceClose: 'Uždaryti',
+    terraceReopen: 'Atidaryti',
+    terraceLeft: function (n) { return 'Terasoje dar ' + n + ' ' + plural(n, 'rezervacija', 'rezervacijos', 'rezervacijų') + '. Perkelkite jas į vidų.'; },
+    rain: function (p, t) { return 'Lietaus tikimybė iki ' + p + ' %, apie ' + t + '.'; },
+    wind: function (v, t) { return 'Vėjas iki ' + v + ' km/h, apie ' + t + '.'; },
+    // sitting time (manager)
+    sitTitle: 'Kiek laiko laikomas stalas',
+    sitNow: function (m) { return 'Dabar vienai rezervacijai stalas laikomas ' + m + ' min.'; },
+    sitFew: function (n) { return 'Surinkta ' + n + ' ' + plural(n, 'apsilankymas', 'apsilankymai', 'apsilankymų') + '. Pasiūlymas atsiras maždaug po mėnesio, kai bus bent 30 apsilankymų.'; },
+    sitHave: function (n, d, m) { return 'Per ' + d + ' d. ' + n + ' ' + plural(n, 'apsilankymas', 'apsilankymai', 'apsilankymų') + '. Svečiai vidutiniškai sėdi ' + m + ' min.'; },
+    sitGroup: function (f, t) { return t ? (f === t ? f + ' žm.' : f + '–' + t + ' žm.') : f + ' ir daugiau žm.'; },
+    sitSuggest: function (m) { return 'Siūloma laikyti ' + m + ' min.'; },
+    sitUse: 'Naudoti siūlomą',
+    sitPick: 'Stalo laikas, min.',
+    sitSave: 'Išsaugoti',
+    sitSaved: 'Stalo laikas pakeistas.',
+    tablePick: 'Pasirinkti stalą',
+    listTitle: 'Rezervacijos',
+    noFreeNow: 'Laisvų stalų dabar nėra.',
+    tableUntil: function (t) { return 'iki ' + t; },
+    tableApart: 'Pažymėti stalai stovi ne greta.'
   };
 
   var LANGS = ['es', 'en', 'fr', 'nl', 'de'];
@@ -220,7 +286,10 @@
     search: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
     cal: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
     left: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
-    right: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>'
+    right: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+    plan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><rect x="6.5" y="6.5" width="4" height="4" rx="1"/><rect x="13.5" y="6.5" width="4" height="4" rx="1"/><circle cx="8.5" cy="15.5" r="2"/><path d="M14 15.5h3.5"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 6.1 6.1l1.4-2.3 4.5 1.8V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
   };
 
   var app = document.getElementById('app');
@@ -229,6 +298,7 @@
     rest: localStorage.getItem(REST_STORE) || '',
     start: null,
     tab: 'list',
+    hall: null, // floor plan: id of the hall shown
     date: null,
     day: null,
     open: null, // id of the reservation whose buttons are shown
@@ -243,7 +313,11 @@
     error: '',
     busy: false,
     showSetup: true,
-    installPrompt: null
+    installPrompt: null,
+    pick: null,
+    weather: {},
+    stats: null,
+    queueForm: null
   };
 
   // ---------- helpers ----------
@@ -265,14 +339,23 @@
     return d.toISOString().slice(0, 10);
   }
   function weekday(date) { return new Date(date + 'T12:00:00Z').getUTCDay(); }
-  function dateLong(date) { var w = WD[weekday(date)]; return w.charAt(0).toUpperCase() + w.slice(1) + ', ' + date.slice(5); }
+  // 'Penktadienis, lapkričio 28 d.' (+ ' 2027 m.' when it is not this year)
+  function dateLong(date) {
+    var w = WD[weekday(date)];
+    var y = date.slice(0, 4);
+    return w.charAt(0).toUpperCase() + w.slice(1) + ', ' +
+      (state.start && y !== state.start.today.slice(0, 4) ? y + ' m. ' : '') +
+      T.monthsGen[Number(date.slice(5, 7)) - 1] + ' ' + Number(date.slice(8)) + ' d.';
+  }
   function dateChip(date) {
     var today = state.start.today;
     if (date === today) return T.today;
     if (date === addDays(today, 1)) return T.tomorrow;
-    return WD_SHORT[weekday(date)] + ' ' + date.slice(5);
+    return WD_SHORT[weekday(date)] + ', ' + T.monthsShort[Number(date.slice(5, 7)) - 1] + ' ' + Number(date.slice(8));
   }
   function holds(r) { return HOLDS.indexOf(r.status) !== -1; }
+  // Halls and tables of this restaurant, or null when it has no floor plan.
+  function halls() { return (state.start && state.start.layout) || null; }
   function isManager() { return state.start.me.role === MANAGER; }
   function several() { return state.start.restaurants.length > 1; }
   function restName(id) {
@@ -507,12 +590,12 @@
     }).join('') + '</div>';
   }
 
-  function frame(title, sub, body, tools) {
-    var tabs = ['list', 'book', 'remind', 'more'];
+  function frame(title, sub, body, tools, under, wide) {
+    var tabs = (halls() ? ['plan'] : []).concat(['list', 'book', 'remind', 'more']);
     var unsent = state.reminders ? state.reminders.items.filter(function (r) { return !r.reminder; }).length : 0;
-    app.innerHTML = '<div class="shell">' +
-      '<header class="top">' + restSwitch() + '<div class="top-text"><h1>' + esc(title) + '</h1>' + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '</div>' +
-      (tools || '') + '</header>' +
+    app.innerHTML = '<div class="shell' + (wide ? ' wide' : '') + '">' +
+      '<div class="head"><header class="top">' + restSwitch() + '<div class="top-text"><h1>' + esc(title) + '</h1>' + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '</div>' +
+      (tools || '') + '</header>' + (under || '') + '</div>' +
       '<main class="content">' + body + '</main></div>' +
       '<nav class="tabbar" aria-label="Skiltys"><div class="tabbar-in">' + tabs.map(function (t) {
         var badge = t === 'remind' && unsent ? '<span class="badge">' + unsent + '</span>' : '';
@@ -526,6 +609,7 @@
     if (!state.start) return;
     if (state.tab === 'list' && state.edit) return renderForm(state.edit);
     if (state.tab === 'list') return renderList();
+    if (state.tab === 'plan' && halls()) return renderPlan();
     if (state.tab === 'book') return renderForm(state.book);
     if (state.tab === 'remind') return renderReminders();
     return renderMore();
@@ -536,22 +620,6 @@
   }
 
   // ---------- date picker and calendar ----------
-
-  // Today, tomorrow and a calendar for any other date. mode 'list': any day can be viewed;
-  // mode 'form': only days that take bookings.
-  function datePicker(selected, act, mode) {
-    var today = state.start.today;
-    var near = [today, addDays(today, 1)];
-    var allowed = mode === 'form' ? formDates() : null;
-    var other = near.indexOf(selected) === -1;
-    return '<div class="chips" role="group" aria-label="' + esc(T.date) + '">' + near.map(function (d) {
-      var ok = !allowed || allowed.indexOf(d) !== -1;
-      return '<button class="chip" type="button" data-act="' + act + '" data-date="' + d + '" aria-pressed="' + (d === selected) + '"' +
-        (ok ? '' : ' disabled') + '>' + esc(dateChip(d)) + '</button>';
-    }).join('') +
-      '<button class="chip cal-chip" type="button" data-act="cal-open" data-mode="' + mode + '" aria-pressed="' + other + '">' +
-      ICONS.cal + esc(other ? dateChip(selected) : T.otherDate) + '</button></div>';
-  }
 
   function shiftMonth(month, n) {
     var d = new Date(month + '-15T12:00:00Z');
@@ -572,8 +640,10 @@
     sheet('<div class="cal">' + calHtml() + '</div>');
   }
 
-  function calHtml() {
-    var c = state.cal;
+  // The calendar sheet (list) or the calendar inside the booking form (inline).
+  function calHtml(cc, inline) {
+    var c = cc || state.cal;
+    var x = inline ? ' data-inline="1"' : '';
     var b = calBounds(c.mode);
     var today = state.start.today;
     var sel = c.mode === 'list' ? state.date : cur().date;
@@ -585,19 +655,21 @@
     var canPrev = shiftMonth(c.month, -1) >= b.min.slice(0, 7);
     var canNext = shiftMonth(c.month, 1) <= b.max.slice(0, 7);
     var html = '<div class="cal-head">' +
-      '<button class="icon-btn" data-act="cal-month" data-n="-1" aria-label="' + esc(T.prevMonth) + '"' + (canPrev ? '' : ' disabled') + '>' + ICONS.left + '</button>' +
+      '<button class="icon-btn" type="button" data-act="cal-month" data-n="-1"' + x + ' aria-label="' + esc(T.prevMonth) + '"' + (canPrev ? '' : ' disabled') + '>' + ICONS.left + '</button>' +
       '<h2>' + y + ' m. ' + esc(T.months[m - 1]) + '</h2>' +
-      '<button class="icon-btn" data-act="cal-month" data-n="1" aria-label="' + esc(T.nextMonth) + '"' + (canNext ? '' : ' disabled') + '>' + ICONS.right + '</button></div>' +
+      '<button class="icon-btn" type="button" data-act="cal-month" data-n="1"' + x + ' aria-label="' + esc(T.nextMonth) + '"' + (canNext ? '' : ' disabled') + '>' + ICONS.right + '</button></div>' +
       '<div class="cal-grid">' + ['Pr', 'An', 'Tr', 'Kt', 'Pn', 'Št', 'Sk'].map(function (w) { return '<div class="cal-wd">' + w + '</div>'; }).join('');
     for (var i = 0; i < lead; i++) html += '<div></div>';
     for (var d = 1; d <= days; d++) {
       var date = c.month + '-' + (d < 10 ? '0' : '') + d;
       var ok = allowed ? allowed.indexOf(date) !== -1 : date >= b.min && date <= b.max;
-      html += '<button class="cal-day' + (dayClosed(date) ? ' closed' : '') + (date === today ? ' today' : '') + '" data-act="cal-pick" data-date="' + date + '"' +
+      html += '<button class="cal-day' + (dayClosed(date) ? ' closed' : '') + (date === today ? ' today' : '') + '" type="button" data-act="' + (inline ? 'b-date' : 'cal-pick') + '" data-date="' + date + '"' +
         ' aria-pressed="' + (date === sel) + '" aria-label="' + esc(dateLong(date)) + '"' + (ok ? '' : ' disabled') + '>' + d + '</button>';
     }
     var todayOk = allowed ? allowed.indexOf(today) !== -1 : true;
-    return html + '</div><p class="muted cal-note">' + esc(T.calClosed) + '</p>' +
+    html += '</div><p class="muted cal-note">' + esc(T.calClosed) + '</p>';
+    if (inline) return html;
+    return html +
       '<div class="row"><button class="btn" data-act="close">' + esc(T.back) + '</button>' +
       '<button class="btn" data-act="cal-pick" data-date="' + today + '"' + (todayOk ? '' : ' disabled') + '>' + esc(T.today) + '</button></div>';
   }
@@ -620,16 +692,30 @@
   function searching() { return state.q.trim().length >= 2; }
 
   function dayTools() {
-    return '<div class="top-tools">' +
-      '<button class="icon-btn on-dark" data-act="day-step" data-n="-1" aria-label="' + esc(T.prevDay) + '">' + ICONS.left + '</button>' +
-      '<button class="icon-btn on-dark" data-act="day-step" data-n="1" aria-label="' + esc(T.nextDay) + '">' + ICONS.right + '</button></div>';
+    return '<div class="top-tools"><button class="icon-btn on-dark" data-act="cal-open" data-mode="list" aria-label="' + esc(T.otherDate) + '">' + ICONS.cal + '</button></div>';
+  }
+
+  // Monday to Sunday of the week with the shown day.
+  function weekStrip() {
+    var sel = state.date;
+    var mon = addDays(sel, -((weekday(sel) + 6) % 7));
+    var lim = calBounds('list');
+    var out = '<div class="week" role="group" aria-label="' + esc(T.date) + '">';
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(mon, i);
+      var ok = d >= lim.min && d <= lim.max;
+      out += '<button class="wd' + (dayClosed(d) ? ' closed' : '') + (d === state.start.today ? ' today' : '') + '" data-act="pick-day" data-date="' + d + '"' +
+        ' aria-pressed="' + (d === sel) + '" aria-label="' + esc(dateLong(d)) + '"' + (ok ? '' : ' disabled') + '>' +
+        '<small>' + WD_SHORT[weekday(d)] + '</small><b>' + Number(d.slice(8)) + '</b></button>';
+    }
+    return out + '</div>';
   }
 
   function renderList() {
     var body = '<label class="search">' + ICONS.search + '<span class="sr">' + esc(T.searchLabel) + '</span>' +
       '<input type="search" data-act="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="' + esc(T.searchPh) + '" value="' + esc(state.q) + '"></label>' +
       '<div id="list-body">' + (searching() ? foundBody() : dayBody()) + '</div>';
-    frame(dateLong(state.date), restSub(), body, dayTools());
+    frame(dateLong(state.date), restSub(), body, dayTools(), weekStrip());
   }
 
   // Search results and the day list swap inside #list-body, so typing never loses the keyboard.
@@ -640,18 +726,20 @@
 
   function dayBody() {
     var d = state.day && state.day.date === state.date ? state.day : null;
-    var body = datePicker(state.date, 'pick-day', 'list');
+    var body = '';
     if (state.error) return body + errorBox(state.error);
     if (!d) return body + '<div class="empty">' + esc(T.loading) + '</div>';
     body += closureBands(d);
-    var live = d.items.filter(function (r) { return r.status !== 'atšaukta'; });
-    var gone = d.items.filter(function (r) { return r.status === 'atšaukta'; });
-    var seated = live.filter(holds);
+    var live = d.items.filter(function (r) { return r.status !== 'atšaukta' && r.status !== 'laukia'; });
+    // Someone crossed off the waiting list never had a booking: they are not shown as cancelled.
+    var gone = d.items.filter(function (r) { return r.status === 'atšaukta' && !(r.source === WALKIN && !(r.tables || []).length); });
+    var seated = live.filter(function (r) { return holds(r) || r.status === 'išėjo'; });
     var ppl = seated.reduce(function (s, r) { return s + Number(r.people); }, 0);
-    var arrived = live.filter(function (r) { return r.status === 'atvyko'; }).length;
+    var arrived = live.filter(function (r) { return r.status === 'atvyko' || r.status === 'išėjo'; }).length;
     var noShow = live.filter(function (r) { return r.status === 'neatvyko'; }).length;
     body += '<div class="summary"><b>' + esc(T.summary(seated.length, ppl)) + '</b>' +
       (arrived || noShow ? '<span class="muted">' + esc(T.marks(arrived, noShow)) + '</span>' : '') + '</div>';
+    if (d.date === state.start.today) body += queueBlock(d) + (live.length ? '<div class="section-title">' + esc(T.listTitle) + '</div>' : '');
     body += live.length ? '<div class="list">' + live.map(function (r) { return resCard(r); }).join('') + '</div>' : '<div class="card empty">' + esc(T.empty) + '</div>';
     if (gone.length) body += '<div class="section-title">' + esc(T.cancelledTitle) + '</div><div class="list">' + gone.map(function (r) { return resCard(r); }).join('') + '</div>';
     if (isManager() && state.date >= state.start.today) {
@@ -672,51 +760,74 @@
     return out;
   }
 
+  var TAGS = { atvyko: ['done', 'tagArrived'], neatvyko: ['off', 'tagNoShow'], 'išėjo': ['', 'tagLeft'], laukia: ['wait', 'tagWaiting'] };
+
   function resCard(r, found) {
     var cancelled = r.status === 'atšaukta';
     var noShow = r.status === 'neatvyko';
-    var mark = r.status === 'atvyko' ? '<span class="tag done">' + esc(T.tagArrived) + '</span> ' :
-      noShow ? '<span class="tag off">' + esc(T.tagNoShow) + '</span> ' : '';
-    var src = '<span class="tag' + (r.source === 'puslapis' ? ' web' : '') + '">' + esc(T.src[r.source] || r.source) + '</span>';
+    var tag = r.status === 'laukia' ? null : TAGS[r.status];
+    var fit = r.status === 'laukia' && state.day ? fitsNow(state.day, r) : null;
+    var meta = (tag ? '<span class="tag' + (tag[0] ? ' ' + tag[0] : '') + '">' + esc(T[tag[1]]) + '</span>' : '') +
+      (fit ? '<span class="tag done">' + esc(T.queueFits(fit.join(' + '))) + '</span>' : '') +
+      (r.tables && r.tables.length ? '<span class="tag tables">' + esc(r.tables.join(' + ')) + '</span>' : '') +
+      (r.phone ? '<span class="nw">' + esc(showPhone(r.phone)) + (r.lang ? ' · ' + esc(r.lang.toUpperCase()) : '') + '</span>' : '');
     var open = !found && state.open === r.id && !cancelled;
     return '<div class="card res' + (cancelled ? ' cancelled' : '') + (noShow ? ' noshow' : '') + '" data-act="' + (found ? 'open-found' : 'toggle') + '"' +
       ' data-id="' + esc(r.id) + '" data-date="' + esc(r.date) + '" role="button" tabindex="0"' + (found ? '' : ' aria-expanded="' + open + '"') + '>' +
       '<div class="time">' + esc(r.time) + (found ? '<small>' + esc(dateChip(r.date)) + '</small>' : '') + '</div>' +
-      '<div class="who"><div class="name">' + esc(r.name) + '</div>' +
-      '<div class="meta">' + mark + src + ' ' + esc(showPhone(r.phone)) + (r.lang ? ' · ' + esc(r.lang.toUpperCase()) : '') + '</div>' +
+      '<div class="who"><div class="name">' + esc(r.name || T.noName) + '</div>' +
+      (meta ? '<div class="meta">' + meta + '</div>' : '') +
       (r.notes ? '<div class="notes' + (open ? ' full' : '') + '">' + esc(r.notes) + '</div>' : '') + '</div>' +
       '<div class="people">' + esc(T.people(r.people)) + '</div>' +
       (open ? resActions(r) : '') + '</div>';
   }
 
+  // Marks for the day itself or earlier: with a floor plan 'Atsisėdo' / 'Išėjo', without it 'Atvyko'.
   function resActions(r) {
     var id = esc(r.id);
+    var plan = !!halls();
+    var s = r.status;
     var out = '';
-    if (r.date <= state.start.today) {
-      out += '<div class="actions">' + (r.status === 'patvirtinta' ?
-        '<button class="btn small ok" data-act="arrive" data-id="' + id + '" data-v="atvyko">' + esc(T.arrived) + '</button>' +
-        '<button class="btn small" data-act="arrive" data-id="' + id + '" data-v="neatvyko">' + esc(T.noShow) + '</button>' :
-        '<button class="btn small" data-act="arrive" data-id="' + id + '" data-v="">' + esc(T.unmark) + '</button>') + '</div>';
+    if (s === 'laukia') {
+      return '<div class="actions">' + markBtn(r, 'atvyko', T.queueSeat, 'small ok') +
+        (r.phone ? '<a class="btn small" href="tel:' + esc(r.phone.replace(/[^\d+]/g, '')) + '">' + esc(T.call) + '</a>' : '') +
+        '<button class="btn small" data-act="unqueue" data-id="' + id + '">' + esc(T.queueRemove) + '</button></div>';
     }
-    out += '<div class="actions"><a class="btn small" href="tel:' + esc(r.phone.replace(/[^\d+]/g, '')) + '">' + esc(T.call) + '</a>' +
+    if (r.date <= state.start.today) {
+      var marks = s === 'patvirtinta' ? markBtn(r, 'atvyko', plan ? T.seat : T.arrived, 'small ok') + markBtn(r, 'neatvyko', T.noShow, 'small') :
+        s === 'atvyko' ? (plan ? markBtn(r, 'išėjo', T.left, 'small ok') : '') + markBtn(r, '', T.unmark, 'small') :
+        s === 'išėjo' ? markBtn(r, 'atvyko', T.stillSeated, 'small') :
+        s === 'neatvyko' ? markBtn(r, '', T.unmark, 'small') : '';
+      if (marks) out += '<div class="actions">' + marks + '</div>';
+    }
+    out += '<div class="actions">' + (r.phone ? '<a class="btn small" href="tel:' + esc(r.phone.replace(/[^\d+]/g, '')) + '">' + esc(T.call) + '</a>' : '') +
       '<button class="btn small" data-act="edit" data-id="' + id + '">' + esc(T.edit) + '</button>' +
-      (r.status === 'patvirtinta' ? '<button class="btn small danger" data-act="cancel" data-id="' + id + '">' + esc(T.cancel) + '</button>' : '') + '</div>';
+      (s === 'patvirtinta' ? '<button class="btn small danger" data-act="cancel" data-id="' + id + '">' + esc(T.cancel) + '</button>' : '') + '</div>';
     return out;
+  }
+
+  function markBtn(r, value, label, cls) {
+    return '<button class="btn ' + cls + '" data-act="arrive" data-id="' + esc(r.id) + '" data-v="' + value + '">' + esc(label) + '</button>';
   }
 
   function findItem(id) {
     return (state.day ? state.day.items : []).filter(function (x) { return x.id === id; })[0];
   }
 
+  var daySeq = 0;
+  function dayView() { return (state.tab === 'list' && listIdle()) || (state.tab === 'plan' && !!halls()); }
+
   function loadDay(date) {
+    var seq = ++daySeq;
+    var same = state.day && state.day.date === date && !state.error;
     state.date = date;
     state.error = '';
-    if (state.tab === 'list' && listIdle()) render();
+    if (dayView() && !same) render();
     return call('day', { date: date }).then(function (res) {
-      if (!state.key) return;
+      if (!state.key || seq !== daySeq) return;
       if (res.ok) state.day = res;
       else state.error = res.reason === 'network' ? T.network : T.error;
-      if (state.tab === 'list' && state.date === date && listIdle()) render();
+      if (state.date === date && dayView()) render();
     });
   }
 
@@ -739,20 +850,669 @@
     });
   }
 
-  function doArrive(id, value, btn) {
-    btn.disabled = true;
-    call('arrive', { id: id, value: value }).then(function (res) {
-      if (res.ok) {
-        var r = findItem(id);
-        if (r) r.status = res.item.status;
-        state.open = null;
-        render();
-      } else {
-        btn.disabled = false;
-        toast(res.reason === 'future' ? T.future : res.reason === 'already' ? T.already : res.reason === 'network' ? T.network : T.error);
+  function doArrive(id, value, btn, tables) {
+    var r = findItem(id);
+    // Someone from the waiting list needs a table first (only with a table plan).
+    if (r && value === 'atvyko' && r.status === 'laukia' && halls() && !tables) return openPick('seat', r);
+    daySeq++; // an answer already on its way would show the old state
+    if (!r) btn.disabled = true;
+    var was = r ? { status: r.status, seatedAt: r.seatedAt, leftAt: r.leftAt, tables: (r.tables || []).slice() } : null;
+    if (r) {
+      var stamp = state.day.now ? state.day.now.date + ' ' + state.day.now.time : '';
+      if (tables) r.tables = tables;
+      if (value === 'atvyko' && r.status === 'išėjo') r.leftAt = '';
+      else if (value === 'atvyko') r.seatedAt = stamp;
+      else if (value === 'išėjo') r.leftAt = stamp;
+      else r.seatedAt = '';
+      r.status = value || 'patvirtinta';
+      state.open = null;
+      state.pick = null;
+      closeSheet();
+      render();
+      if (value === 'išėjo') freedHint(r);
+      else if (tables) toast(T.walkinDone(tables.join(' + ')));
+    }
+    call('arrive', { id: id, value: value, tables: tables }).then(function (res) {
+      if (!res.ok) {
+        if (was) { r.status = was.status; r.seatedAt = was.seatedAt; r.leftAt = was.leftAt; r.tables = was.tables; if (dayView()) render(); }
+        else btn.disabled = false;
+        toast(res.reason === 'future' ? T.future : res.reason === 'already' ? T.already :
+          res.reason === 'table_taken' || res.reason === 'table' ? tableFail(res) : res.reason === 'network' ? T.network : T.error);
       }
       loadDay(state.date);
     });
+  }
+
+  // ---------- floor plan ----------
+
+  // Drawing sizes in px at a 358 px wide plan, scaled to the plan's width by --u (app.css) and the terrace trees, as on the till screen.
+  var SIZE = { sq: [40, 40], wide: [62, 40], tall: [40, 62], long: [118, 44], r4: [44, 44], r6: [52, 52] };
+  var TREES = [[2, 5], [15, 5], [26, 5], [37, 5], [51, 5], [66, 5], [80, 5], [93, 5], [-2.5, 40], [-2.5, 62], [-2.5, 90]];
+
+  function hallNow() {
+    var h = halls();
+    return h.filter(function (x) { return x.id === state.hall; })[0] || h[0];
+  }
+
+  function findTable(id) {
+    var t = null;
+    halls().forEach(function (h) { h.tables.forEach(function (x) { if (x.id === id) t = x; }); });
+    return t;
+  }
+
+  function mins(t) { return Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)); }
+
+  // Each table on the shown day: who sits at it now and the bookings still to come.
+  // Today a booking whose table time is already over no longer holds the table.
+  function tableStates(d) {
+    var out = {};
+    var today = d.date === state.start.today;
+    var now = today && d.now ? mins(d.now.time) : -1;
+    var len = Number(state.start.tableMinutes) || 120;
+    d.items.slice().sort(function (a, b) { return a.time < b.time ? -1 : a.time > b.time ? 1 : 0; }).forEach(function (r) {
+      (r.tables || []).forEach(function (t) {
+        var x = out[t] || (out[t] = { seated: null, res: [] });
+        if (r.status === 'atvyko') x.seated = r;
+        else if (r.status === 'patvirtinta' && !(today && mins(r.time) + len <= now)) x.res.push(r);
+      });
+    });
+    return out;
+  }
+
+  // ---------- tables now (mirrors suggestTables in logika.js) ----------
+
+  var WALKIN = 'be rezervacijos';
+  var TERRACE = 'T';
+  var NEAR = 25;
+
+  function allTables() {
+    var out = [];
+    (halls() || []).forEach(function (h) {
+      h.tables.forEach(function (t) { out.push({ id: t.id, hall: h.id, x: t.x, y: t.y, seats: t.seats }); });
+    });
+    return out;
+  }
+  function dd() { return state.day && state.day.date === state.date ? state.day.day : null; }
+  function terraceShut(day) { return !!(day && day.terraceClosed); }
+  function seatsOf(t, day) { return (day && day.seats && day.seats[t.id]) || t.seats; }
+  function tableLen() { return Number(state.start.tableMinutes) || 120; }
+  function nowMin(d) { return d && d.date === state.start.today && d.now ? mins(d.now.time) : -1; }
+  // Are the picked tables one group standing next to each other?
+  function together(ids) {
+    var ts = allTables().filter(function (t) { return ids.indexOf(t.id) !== -1; });
+    if (ts.length < 2) return true;
+    var group = [ts[0]];
+    var grew = true;
+    while (grew) {
+      grew = false;
+      ts.forEach(function (t) {
+        if (group.indexOf(t) === -1 && group.some(function (g) { return near(g, t); })) { group.push(t); grew = true; }
+      });
+    }
+    return group.length === ts.length;
+  }
+  function hallOf(id) { var t = allTables().filter(function (x) { return x.id === id; })[0]; return t ? t.hall : ''; }
+
+  // A booking keeps its tables for the table time; seated guests from now until at least 15 min more.
+  function spanOf(r, now) {
+    var start = mins(r.time);
+    var end = start + tableLen();
+    if (r.status === 'atvyko' && now >= 0) { start = Math.min(start, now); end = Math.max(end, now + 15); }
+    return [start, end];
+  }
+  function takenBetween(d, start, end, exceptId) {
+    var out = {};
+    d.items.forEach(function (r) {
+      if (HOLDS.indexOf(r.status) === -1 || !(r.tables || []).length || r.id === exceptId) return;
+      var sp = spanOf(r, nowMin(d));
+      if (sp[0] < end && sp[1] > start) r.tables.forEach(function (id) { if (!out[id]) out[id] = r; });
+    });
+    return out;
+  }
+  function openTablesOf(day) {
+    return allTables().filter(function (t) { return !(t.hall === TERRACE && terraceShut(day)); });
+  }
+  function freeNow(d, exceptId) {
+    var now = nowMin(d);
+    var taken = takenBetween(d, now, now + 1, exceptId);
+    return openTablesOf(d.day).filter(function (t) { return !taken[t.id]; });
+  }
+  // The next booking that still claims this table after now: its time, shown as "iki HH:MM".
+  function nextClaim(d, id, now, exceptId) {
+    var next = '';
+    d.items.forEach(function (r) {
+      if (r.status !== 'patvirtinta' || r.id === exceptId || (r.tables || []).indexOf(id) === -1 || mins(r.time) <= now) return;
+      if (!next || r.time < next) next = r.time;
+    });
+    return next;
+  }
+  function near(a, b) { return a.hall === b.hall && Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2)) <= NEAR; }
+  function groupsOf(tables, max) {
+    var out = [];
+    var seen = {};
+    var grow = function (group) {
+      if (group.length > 1) out.push(group);
+      if (group.length === max) return;
+      tables.forEach(function (t) {
+        if (group.indexOf(t) !== -1 || !group.some(function (g) { return near(g, t); })) return;
+        var next = tables.filter(function (x) { return x === t || group.indexOf(x) !== -1; });
+        var key = next.map(function (x) { return x.id; }).join(',');
+        if (seen[key]) return;
+        seen[key] = true;
+        grow(next);
+      });
+    };
+    tables.forEach(function (t) { grow([t]); });
+    return out;
+  }
+  // One table with the fewest empty seats; if none fits, 2 to 4 tables next to each other.
+  function bestTables(free, people, day) {
+    var best = null;
+    var consider = function (group) {
+      var seats = group.reduce(function (n, t) { return n + seatsOf(t, day); }, 0);
+      if (seats < people) return;
+      var score = [group.length, seats - people, group[0].hall === TERRACE ? 1 : 0];
+      var better = !best || score.some(function (v, i) {
+        return score.slice(0, i).every(function (w, j) { return w === best.score[j]; }) && v < best.score[i];
+      });
+      if (better) best = { tables: group.map(function (t) { return t.id; }), score: score };
+    };
+    free.forEach(function (t) { consider([t]); });
+    if (!best) groupsOf(free, 4).forEach(consider);
+    return best ? best.tables : null;
+  }
+  // For someone sitting down now: tables free for the whole table time first, then any table free right now.
+  function seatNow(d, exceptId, people) {
+    var now = nowMin(d);
+    var taken = takenBetween(d, now, now + tableLen(), exceptId);
+    var long = openTablesOf(d.day).filter(function (t) { return !taken[t.id]; });
+    return bestTables(long, people, d.day) || bestTables(freeNow(d, exceptId), people, d.day);
+  }
+  function seatSum(ids, day) {
+    return ids.reduce(function (n, id) { var t = findTable(id); return n + (t ? seatsOf(t, day) : 0); }, 0);
+  }
+  function tableFail(res) {
+    return res.reason === 'table_taken' ? T.tableTaken(res.table, res.name, res.time) :
+      res.reason === 'table' ? T.tableNeed : failText(res);
+  }
+  function stepper(k, label, n, min, max, t) {
+    var at = ' data-k="' + k + '"' + (t ? ' data-t="' + esc(t) + '"' : '');
+    return '<div class="stepper"><button type="button" class="btn" data-act="step"' + at + ' data-d="-1" aria-label="−"' + (n <= min ? ' disabled' : '') + '>−</button>' +
+      '<b aria-live="polite">' + esc(label) + '</b>' +
+      '<button type="button" class="btn" data-act="step"' + at + ' data-d="1" aria-label="+"' + (n >= max ? ' disabled' : '') + '>+</button></div>';
+  }
+
+  // ---------- table picker: walk-ins, seating someone waiting, moving, the booking form ----------
+
+  function openPick(mode, r, tableId) {
+    var d = state.day;
+    if (mode !== 'form' && (!d || d.date !== state.date)) return;
+    var b = mode === 'form' ? cur() : null;
+    var p = { mode: mode, id: r ? r.id : '', people: r ? Number(r.people) : b ? b.people : 2, name: r ? r.name : '', tables: [] };
+    if (b) p.tables = (b.tables || []).slice();
+    else if (mode === 'move') p.tables = (r.tables || []).slice();
+    else if (tableId) p.tables = [tableId];
+    else if (mode === 'seat') p.tables = seatNow(d, p.id, p.people) || [];
+    state.pick = p;
+    if (document.querySelector('.backdrop')) resheet(pickHtml()); else sheet(pickHtml());
+  }
+
+  // Which tables the picker offers, and whether the "iki" time applies (only for seating now).
+  function pickChoice(p) {
+    var d = state.day;
+    if (p.mode === 'form') {
+      var b = cur();
+      var st = b.slotTables && b.slotTables[b.time];
+      return { ids: st ? st.free : [], day: b.slotDay, now: -1 };
+    }
+    var r = p.id ? findItem(p.id) : null;
+    if (r && r.status === 'patvirtinta' && !(d.date === state.start.today && mins(r.time) <= nowMin(d))) {
+      var start = mins(r.time);
+      var taken = takenBetween(d, start, start + tableLen(), r.id);
+      return { ids: openTablesOf(d.day).filter(function (t) { return !taken[t.id]; }).map(function (t) { return t.id; }), day: d.day, now: -1 };
+    }
+    return { ids: freeNow(d, p.id).map(function (t) { return t.id; }), day: d.day, now: nowMin(d) };
+  }
+
+  function pickHtml() {
+    var p = state.pick;
+    var c = pickChoice(p);
+    var html = '<h2>' + esc(p.mode === 'walkin' ? T.walkin : p.mode === 'move' ? T.moveTitle(p.name || T.noName) : p.mode === 'seat' ? T.queueSeat + ': ' + p.name : T.tablePick) + '</h2>';
+    if (p.mode === 'walkin') {
+      html += stepper('pick', T.people(p.people), p.people, 1, state.start.maxPhoneGroup || 20) +
+        '<label class="field"><span>' + esc(T.walkinName) + '</span><input type="text" data-in="pick-name" maxlength="40" autocomplete="off" value="' + esc(p.name) + '"></label>';
+    } else {
+      html += '<p class="muted t-seats">' + esc(T.people(p.people)) + '</p>';
+    }
+    var any = false;
+    var list = '';
+    halls().forEach(function (h) {
+      var ts = h.tables.filter(function (t) { return c.ids.indexOf(t.id) !== -1 || p.tables.indexOf(t.id) !== -1; });
+      if (!ts.length) return;
+      any = true;
+      list += '<div class="section-title">' + esc(h.name) + '</div><div class="pick">' + ts.map(function (t) {
+        var until = c.now >= 0 ? nextClaim(state.day, t.id, c.now, p.id) : '';
+        return '<button type="button" class="chip pick-t" data-act="pick-t" data-t="' + esc(t.id) + '" aria-pressed="' + (p.tables.indexOf(t.id) !== -1) + '">' +
+          '<b>' + esc(t.id) + '</b><small>' + esc(T.seatsN(seatsOf(t, c.day))) + '</small>' + (until ? '<small class="until">' + esc(T.tableUntil(until)) + '</small>' : '') + '</button>';
+      }).join('') + '</div>';
+    });
+    if (any) {
+      html += '<p class="muted hint">' + esc(T.tablePickHelp) + '</p>' + list;
+      if (p.tables.length) {
+        var sum = seatSum(p.tables, c.day);
+        html += '<p class="pick-sum">' + esc(p.tables.join(' + ') + ' · ' + T.seatsN(sum)) + '</p>';
+        if (sum < p.people) html += '<p class="hint warn">' + esc(T.tableSmall(sum)) + '</p>';
+        if (!together(p.tables)) html += '<p class="hint warn">' + esc(T.tableApart) + '</p>';
+      }
+    } else {
+      html += '<p class="t-free">' + esc(p.mode === 'form' ? T.tableNone : T.noFreeNow) + '</p>';
+    }
+    var ok = p.mode === 'walkin' ? T.walkinBtn : p.mode === 'seat' ? T.queueSeat : T.tableDone;
+    html += '<div class="row"><button type="button" class="btn" data-act="close">' + esc(T.back) + '</button>' +
+      (!any && p.mode === 'walkin' ? '<button type="button" class="btn primary" data-act="q-open">' + esc(T.queueAdd) + '</button>' :
+        '<button type="button" class="btn primary" data-act="pick-ok"' + (p.tables.length ? '' : ' disabled') + '>' + esc(ok) + '</button>') + '</div>';
+    return html;
+  }
+
+  function togglePick(id) {
+    var p = state.pick;
+    if (!p) return;
+    var i = p.tables.indexOf(id);
+    if (i === -1) p.tables.push(id); else p.tables.splice(i, 1);
+    resheet(pickHtml());
+  }
+
+  function pickOk(btn) {
+    var p = state.pick;
+    if (!p || !p.tables.length) return;
+    var tables = p.tables.slice();
+    state.pick = null;
+    if (p.mode === 'form') {
+      var b = cur();
+      b.tables = tables;
+      b.tablesPicked = true;
+      closeSheet();
+      render();
+    } else if (p.mode === 'seat') {
+      doArrive(p.id, 'atvyko', btn, tables);
+    } else if (p.mode === 'move') {
+      moveTables(p.id, tables);
+    } else {
+      doWalkin(p.people, p.name.trim(), tables);
+    }
+  }
+
+  function stamp(d) { return d && d.now ? d.now.date + ' ' + d.now.time : ''; }
+
+  function doWalkin(people, name, tables) {
+    var d = state.day;
+    var tmp = { id: 'tmp-' + Date.now(), date: d.date, time: d.now ? d.now.time : '', people: people, name: name, phone: '', source: WALKIN,
+      status: 'atvyko', notes: '', tables: tables, seatedAt: stamp(d), leftAt: '' };
+    daySeq++;
+    d.items.push(tmp);
+    closeSheet();
+    render();
+    toast(T.walkinDone(tables.join(' + ')));
+    call('walkin', { people: people, name: name, tables: tables }).then(function (res) {
+      if (!res.ok) {
+        d.items = d.items.filter(function (x) { return x !== tmp; });
+        if (dayView()) render();
+        toast(tableFail(res));
+      }
+      loadDay(state.date);
+    });
+  }
+
+  function moveTables(id, tables) {
+    var r = findItem(id);
+    if (!r) return;
+    var was = (r.tables || []).slice();
+    daySeq++;
+    r.tables = tables;
+    closeSheet();
+    render();
+    toast(T.moved);
+    call('table', { id: id, tables: tables }).then(function (res) {
+      if (!res.ok) {
+        r.tables = was;
+        if (dayView()) render();
+        toast(tableFail(res));
+      }
+      loadDay(state.date);
+    });
+  }
+
+  // ---------- waiting list ----------
+
+  function openQueue() {
+    var p = state.pick;
+    state.queueForm = { people: p ? p.people : 2, name: p ? p.name : '', phone: '', error: '' };
+    state.pick = null;
+    if (document.querySelector('.backdrop')) resheet(queueHtml()); else sheet(queueHtml());
+  }
+
+  function queueHtml() {
+    var q = state.queueForm;
+    return '<h2>' + esc(T.queueAdd) + '</h2><form data-form="queue" novalidate>' +
+      stepper('q', T.people(q.people), q.people, 1, state.start.maxPhoneGroup || 20) +
+      '<label class="field"><span>' + esc(T.queueName) + '</span><input type="text" name="name" data-in="q-name" maxlength="40" autocomplete="off" value="' + esc(q.name) + '"></label>' +
+      '<label class="field"><span>' + esc(T.queuePhone) + '</span><input type="tel" name="phone" data-in="q-phone" autocomplete="off" placeholder="' + esc(T.phonePh) + '" value="' + esc(q.phone) + '"></label>' +
+      (q.error ? '<div class="error">' + esc(q.error) + '</div>' : '') +
+      '<div class="row"><button type="button" class="btn" data-act="close">' + esc(T.back) + '</button>' +
+      '<button type="submit" class="btn primary">' + esc(T.queueBtn) + '</button></div></form>';
+  }
+
+  function submitQueue() {
+    var q = state.queueForm;
+    var d = state.day;
+    var name = q.name.trim();
+    if (!name) { q.error = T.badName; resheet(queueHtml()); return; }
+    if (!d || d.date !== state.start.today) return;
+    var tmp = { id: 'tmp-' + Date.now(), date: d.date, time: d.now ? d.now.time : '', people: q.people, name: name, phone: q.phone.trim(), source: WALKIN,
+      status: 'laukia', notes: '', tables: [], seatedAt: '', leftAt: '' };
+    daySeq++;
+    d.items.push(tmp);
+    closeSheet();
+    render();
+    toast(T.queueAdded);
+    call('queue', { people: q.people, name: name, phone: q.phone.trim() }).then(function (res) {
+      if (!res.ok) {
+        d.items = d.items.filter(function (x) { return x !== tmp; });
+        if (dayView()) render();
+        q.error = failText(res);
+        if (!document.querySelector('.backdrop')) sheet(queueHtml());
+        toast(q.error);
+      } else {
+        state.queueForm = null;
+      }
+      loadDay(state.date);
+    });
+  }
+
+  function doUnqueue(id) {
+    var r = findItem(id);
+    if (!r) return;
+    daySeq++;
+    r.status = 'atšaukta';
+    state.open = null;
+    render();
+    toast(T.queueRemoved);
+    call('unqueue', { id: id }).then(function (res) {
+      if (!res.ok) {
+        r.status = 'laukia';
+        if (dayView()) render();
+        toast(res.reason === 'network' ? T.network : T.error);
+      }
+      loadDay(state.date);
+    });
+  }
+
+  function waitingOf(d) {
+    return d.items.filter(function (r) { return r.status === 'laukia'; }).sort(function (a, b) { return a.time < b.time ? -1 : 1; });
+  }
+  // Tables free now that fit someone waiting (only with a table plan, only today).
+  function fitsNow(d, r) {
+    if (!halls() || d.date !== state.start.today) return null;
+    return seatNow(d, r.id, Number(r.people));
+  }
+
+  function queueBlock(d) {
+    var waiting = waitingOf(d);
+    var out = '<div class="section-title">' + esc(T.queueTitle) + (waiting.length ? ' · ' + waiting.length : '') + '</div>';
+    out += waiting.length ? '<div class="list">' + waiting.map(function (r) { return resCard(r); }).join('') + '</div>' : '';
+    return out + '<button class="btn block q-add" data-act="q-open">' + ICONS.plus + esc(T.queueAdd) + '</button>';
+  }
+
+  // ---------- terrace and weather ----------
+
+  var COORDS = { botanique: [38.54, -0.13], guardamar: [38.09, -0.65] };
+  function loadWeather() {
+    var rest = state.rest;
+    var c = COORDS[rest];
+    var w = state.weather[rest];
+    if (!c || (w && Date.now() - w.at < 3600000)) return;
+    state.weather[rest] = { at: Date.now(), hours: w ? w.hours : null };
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=' + c[0] + '&longitude=' + c[1] +
+      '&hourly=precipitation_probability,wind_speed_10m&timezone=Europe%2FMadrid&forecast_days=7').then(function (res) {
+      if (!res.ok) throw new Error('weather ' + res.status);
+      return res.json();
+    }).then(function (j) {
+      state.weather[rest] = { at: Date.now(), hours: j.hourly };
+      if (state.tab === 'plan' && state.rest === rest && !document.querySelector('.backdrop')) render();
+    }).catch(function (err) {
+      console.warn('weather', err);
+    });
+  }
+
+  // Rain or wind during opening hours (12–23) on that day, from the forecast.
+  function weatherLine(date) {
+    var w = state.weather[state.rest];
+    var h = w && w.hours;
+    if (!h || !h.time) return '';
+    var rain = { v: 0, t: '' };
+    var wind = { v: 0, t: '' };
+    h.time.forEach(function (stamp, i) {
+      var hour = Number(stamp.slice(11, 13));
+      if (stamp.slice(0, 10) !== date || hour < 12 || hour > 23) return;
+      var p = Number(h.precipitation_probability[i]) || 0;
+      var v = Number(h.wind_speed_10m[i]) || 0;
+      if (p > rain.v) rain = { v: p, t: stamp.slice(11, 16) };
+      if (v > wind.v) wind = { v: v, t: stamp.slice(11, 16) };
+    });
+    var out = [];
+    if (rain.v >= 50) out.push(T.rain(rain.v, rain.t));
+    if (wind.v >= 30) out.push(T.wind(Math.round(wind.v), wind.t));
+    return out.join(' ');
+  }
+
+  function terraceHtml(d) {
+    var shut = terraceShut(d.day);
+    var w = weatherLine(d.date);
+    return '<div class="card terrace"><div class="terrace-row"><div><b>' + esc(shut ? T.tableClosed : T.terraceOpen) + '</b>' +
+      (shut ? '<div class="muted">' + esc(T.terraceClosed) + '</div>' : '') + '</div>' +
+      '<button class="btn small' + (shut ? ' ok' : '') + '" data-act="terrace">' + esc(shut ? T.terraceReopen : T.terraceClose) + '</button></div>' +
+      (w ? '<p class="hint warn">' + esc(w) + '</p>' : '') + '</div>';
+  }
+
+  function toggleTerrace() {
+    var d = state.day;
+    if (!d || d.date !== state.date) return;
+    var day = d.day || (d.day = { seats: {}, terraceClosed: false });
+    var shut = !day.terraceClosed;
+    day.terraceClosed = shut;
+    daySeq++;
+    render();
+    call('dayset', { date: d.date, key: 'terasa', value: shut ? 'uždaryta' : 'atidaryta' }).then(function (res) {
+      if (!res.ok) {
+        day.terraceClosed = !shut;
+        if (dayView()) render();
+        toast(res.reason === 'network' ? T.network : T.error);
+      } else if (shut && res.onTerrace) {
+        toast(T.terraceLeft(res.onTerrace));
+      }
+      loadDay(state.date);
+    });
+  }
+
+  // ---------- seats at one table for one day ----------
+
+  var seatTimer = null;
+  var seatPending = '';
+  function stepSeats(id, delta) {
+    var d = state.day;
+    var t = findTable(id);
+    if (!d || !t) return;
+    var day = d.day || (d.day = { seats: {}, terraceClosed: false });
+    day.seats = day.seats || {};
+    var n = Math.max(1, Math.min(20, seatsOf(t, day) + delta));
+    if (n === t.seats) delete day.seats[id]; else day.seats[id] = n;
+    resheet(tableHtml(id));
+    if (seatPending && seatPending !== id) sendSeats(seatPending);
+    seatPending = id;
+    clearTimeout(seatTimer);
+    seatTimer = setTimeout(function () { sendSeats(id); }, 600);
+  }
+  function resetSeats(id) {
+    var d = state.day;
+    if (!d || !d.day || !d.day.seats) return;
+    delete d.day.seats[id];
+    resheet(tableHtml(id));
+    clearTimeout(seatTimer);
+    sendSeats(id);
+  }
+  function sendSeats(id) {
+    var d = state.day;
+    seatPending = '';
+    var v = d.day && d.day.seats && d.day.seats[id];
+    daySeq++;
+    call('dayset', { date: d.date, key: id, value: v ? String(v) : '' }).then(function (res) {
+      if (!res.ok) toast(res.reason === 'network' ? T.network : T.error);
+      if (!document.querySelector('.backdrop')) loadDay(state.date);
+    });
+  }
+
+  // ---------- side column on the plan: waiting and coming today ----------
+
+  function sideHtml(d) {
+    var now = nowMin(d);
+    var waiting = waitingOf(d);
+    var out = '<div class="section-title">' + esc(T.queueTitle) + (waiting.length ? ' · ' + waiting.length : '') + '</div>';
+    out += waiting.length ? '<div class="card side-list">' + waiting.map(function (r) {
+      var fit = fitsNow(d, r);
+      return '<div class="s-row"><div class="s-who"><b>' + esc(r.name) + '</b><span class="muted">' + esc(T.people(r.people) + ' · ' + T.queueSince(r.time)) + '</span>' +
+        (fit ? '<span class="tag done">' + esc(T.queueFits(fit.join(' + '))) + '</span>' : '') + '</div>' +
+        '<button class="btn small ok" data-act="arrive" data-id="' + esc(r.id) + '" data-v="atvyko">' + esc(T.queueSeat) + '</button></div>';
+    }).join('') + '</div>' : '<p class="muted s-none">' + esc(T.queueNone) + '</p>';
+    out += '<button class="btn block q-add" data-act="q-open">' + ICONS.plus + esc(T.queueAdd) + '</button>';
+    var coming = d.items.filter(function (r) { return r.status === 'patvirtinta' && mins(r.time) + 15 >= now; })
+      .sort(function (a, b) { return a.time < b.time ? -1 : 1; });
+    out += '<div class="section-title">' + esc(T.comingTitle) + (coming.length ? ' · ' + coming.length : '') + '</div>';
+    out += coming.length ? '<div class="card side-list">' + coming.map(function (r) {
+      var tables = r.tables || [];
+      var inner = '<b class="s-time">' + esc(r.time) + '</b><span class="s-who"><b>' + esc(r.name || T.noName) + '</b><span class="muted">' + esc(T.people(r.people)) + '</span></span>' +
+        (tables.length ? '<span class="tag tables">' + esc(tables.join(' + ')) + '</span>' : '');
+      return tables.length ? '<button class="s-row c-row" data-act="table" data-t="' + esc(tables[0]) + '">' + inner + '</button>' : '<div class="s-row c-row">' + inner + '</div>';
+    }).join('') + '</div>' : '<p class="muted s-none">' + esc(T.comingNone) + '</p>';
+    return out;
+  }
+
+  function renderPlan() {
+    var d = state.day && state.day.date === state.date ? state.day : null;
+    var h = hallNow();
+    var body = '<div class="halls" role="tablist">' + halls().map(function (x) {
+      return '<button class="hall' + (x.id === h.id ? ' on' : '') + '" role="tab" data-act="hall" data-h="' + esc(x.id) + '" aria-selected="' + (x.id === h.id) + '">' + esc(x.name) + '</button>';
+    }).join('') + '</div>';
+    if (state.error) body += errorBox(state.error);
+    else if (!d) body += '<div class="empty">' + esc(T.loading) + '</div>';
+    else {
+      var today = d.date === state.start.today;
+      if (h.id === TERRACE && d.date >= state.start.today) loadWeather();
+      var main = closureBands(d) + (h.id === TERRACE && d.date >= state.start.today ? terraceHtml(d) : '') + planHtml(h, tableStates(d)) +
+        (today ? '<button class="btn primary block walkin-btn" data-act="walkin">' + ICONS.plus + esc(T.walkin) + '</button>' : '');
+      body += '<div class="plan-wrap"><div class="plan-main">' + main + '</div>' + (today ? '<aside class="plan-side">' + sideHtml(d) + '</aside>' : '') + '</div>';
+    }
+    frame(dateLong(state.date), restSub(), body, dayTools(), weekStrip(), true);
+  }
+
+  function planHtml(h, st) {
+    var n = { free: 0, res: 0, seat: 0, off: 0 };
+    var shut = h.id === TERRACE && terraceShut(dd());
+    var inner = '';
+    if (h.id === 'T') inner += TREES.map(function (p) { return '<i class="tree" style="left:' + p[0] + '%;top:' + p[1] + '%"></i>'; }).join('');
+    if (h.bar) {
+      inner += '<i class="bar-line" style="left:81%;top:12%;width:4px;height:56%"></i><i class="bar-line" style="left:81%;top:12%;width:19%;height:4px"></i>';
+      for (var b = 0; b < 7; b++) inner += '<i class="stool" style="left:75%;top:' + (17 + b * 7.6) + '%"></i>';
+      inner += '<span class="bar-label" style="left:91%;top:40%">Baras</span><i class="tree" style="left:94%;top:94%"></i>';
+    }
+    h.tables.forEach(function (t) {
+      var x = st[t.id];
+      var kind = x && x.seated ? 'seat' : x && x.res.length ? 'res' : shut ? 'off' : 'free';
+      n[kind]++;
+      var time = kind === 'seat' ? (x.seated.seatedAt || '').slice(11, 16) : kind === 'res' ? x.res[0].time : '';
+      var wh = SIZE[t.shape] || SIZE.sq;
+      var say = kind === 'seat' ? T.legendSeat : kind === 'res' ? T.nextRes + ' ' + time : kind === 'off' ? T.tableClosed : T.tableFree;
+      inner += '<button class="tb' + (t.shape.charAt(0) === 'r' ? ' round' : '') + (kind === 'free' ? '' : ' ' + kind) + '" data-act="table" data-t="' + esc(t.id) + '"' +
+        ' style="left:' + t.x + '%;top:' + t.y + '%;width:calc(var(--u) * ' + wh[0] + ');height:calc(var(--u) * ' + wh[1] + ')"' +
+        ' aria-label="' + esc(T.table + ' ' + t.id + ', ' + say) + '"><b>' + esc(t.id) + '</b>' + (time ? '<small>' + esc(time) + '</small>' : '') + '</button>';
+    });
+    return '<div class="plan"><div class="in">' + inner + '</div></div>' +
+      '<div class="legend"><span class="l-free"><i></i>' + esc(T.legendFree) + ' <b>' + n.free + '</b></span>' +
+      '<span class="l-res"><i></i>' + esc(T.legendRes) + ' <b>' + n.res + '</b></span>' +
+      '<span class="l-seat"><i></i>' + esc(T.legendSeat) + ' <b>' + n.seat + '</b></span></div>';
+  }
+
+  // A table just freed up: tell staff if it fits someone on the waiting list.
+  function freedHint(r) {
+    var d = state.day;
+    var tables = r.tables || [];
+    if (!d || !tables.length || d.date !== state.start.today) return;
+    var seats = seatSum(tables, d.day);
+    var w = waitingOf(d).filter(function (x) { return Number(x.people) <= seats; })[0];
+    if (w) toast(T.queueFreed(tables.join(' + '), w.name));
+  }
+
+  // The sheet for one table: who sits there or who is coming, with one-tap marks.
+  function openTable(id) {
+    var d = state.day;
+    if (!d || d.date !== state.date || !findTable(id)) return;
+    sheet(tableHtml(id));
+  }
+
+  function tableHtml(id) {
+    var d = state.day;
+    var t = findTable(id);
+    var x = tableStates(d)[id] || { seated: null, res: [] };
+    var today = d.date === state.start.today;
+    var canMark = d.date <= state.start.today;
+    var shut = hallOf(id) === TERRACE && terraceShut(d.day);
+    var html = '<h2>' + esc(T.table + ' ' + id) + '</h2><p class="muted t-seats">' + esc(T.seatsN(seatsOf(t, d.day))) + '</p>';
+    if (shut) html += '<p class="hint warn">' + esc(T.tableClosed) + '</p>';
+    var later = x.res;
+    var move = function (r) { return '<button class="btn" data-act="move" data-id="' + esc(r.id) + '">' + esc(T.move) + '</button>'; };
+    if (x.seated) {
+      var r = x.seated;
+      html += tableGuest(r, r.seatedAt ? T.seatedSince(r.seatedAt.slice(11, 16)) : T.legendSeat) +
+        '<div class="row">' + (canMark ? markBtn(r, 'išėjo', T.left, 'primary') : '') + move(r) + callBtn(r) + '</div>';
+    } else if (later.length) {
+      var f = later[0];
+      later = later.slice(1);
+      html += tableGuest(f, f.time) +
+        '<div class="row">' + (canMark ? markBtn(f, 'atvyko', T.seat, 'primary') : '') + move(f) + callBtn(f) + '</div>';
+    } else {
+      html += '<p class="t-free">' + esc(T.tableFree) + '</p>';
+    }
+    if (!x.seated && today && !shut) {
+      var waiting = waitingOf(d);
+      if (waiting.length) {
+        html += '<div class="section-title">' + esc(T.queueTitle) + '</div>' + waiting.map(function (w) {
+          return '<div class="t-later"><b>' + esc(w.time) + '</b><span>' + esc(w.name) + '</span><span class="muted">' + esc(T.people(w.people)) + '</span>' +
+            '<button class="btn small ok" data-act="q-here" data-id="' + esc(w.id) + '" data-t="' + esc(id) + '">' + esc(T.queueSeat) + '</button></div>';
+        }).join('');
+      }
+      html += '<button class="btn block t-walkin" data-act="walkin" data-t="' + esc(id) + '">' + ICONS.plus + esc(T.walkin) + '</button>';
+    }
+    if (later.length) {
+      html += '<div class="section-title">' + esc(T.nextRes) + '</div>' + later.map(function (r) {
+        return '<div class="t-later"><b>' + esc(r.time) + '</b><span>' + esc(r.name || T.noName) + '</span><span class="muted">' + esc(T.people(r.people)) + '</span></div>';
+      }).join('');
+    }
+    if (d.date >= state.start.today && !shut) {
+      var n = seatsOf(t, d.day);
+      html += '<div class="day-seats"><span>' + esc(T.daySeats) + '</span>' + stepper('seats', String(n), n, 1, 20, id) +
+        (n !== t.seats ? '<button class="btn small" data-act="seats-reset" data-t="' + esc(id) + '">' + esc(T.daySeatsReset + ' (' + t.seats + ')') + '</button>' : '') + '</div>';
+    }
+    return html + '<div class="row"><button class="btn" data-act="close">' + esc(T.back) + '</button></div>';
+  }
+
+  function tableGuest(r, when) {
+    return '<div class="t-guest"><div class="t-when">' + esc(when) + '</div>' +
+      '<div class="name">' + esc(r.name || T.noName) + '</div>' +
+      '<div class="muted">' + esc(T.people(r.people)) + ((r.tables || []).length > 1 ? ' · ' + esc(r.tables.join(' + ')) : '') + '</div>' +
+      (r.notes ? '<div class="t-notes">' + esc(r.notes) + '</div>' : '') + '</div>';
+  }
+
+  function callBtn(r) {
+    return r.phone ? '<a class="btn" href="tel:' + esc(r.phone.replace(/[^\d+]/g, '')) + '">' + ICONS.phone + esc(T.call) + '</a>' : '';
   }
 
   // ---------- search ----------
@@ -908,7 +1668,7 @@
     var dates = state.start.dates;
     var first = dates.filter(function (d) { return d >= (date || state.start.today); })[0] || dates[0] || state.start.today;
     state.book = { date: first, people: 0, bigPeople: false, time: '', times: null, loadingTimes: false,
-      name: '', phone: '', consent: false, notes: '', lang: '', langManual: false, error: '' };
+      name: '', phone: '', consent: false, notes: '', lang: '', langManual: false, error: '', tables: [], tablesPicked: false };
   }
 
   function startEdit(id) {
@@ -917,7 +1677,8 @@
     var n = Number(r.people);
     state.edit = { id: r.id, origDate: r.date, title: r.name + ' · ' + dateChip(r.date) + ' ' + r.time,
       date: r.date, people: n, bigPeople: n > 7, time: r.time, times: null, loadingTimes: false,
-      name: r.name, phone: r.phone, consent: r.consent === true, notes: r.notes || '', lang: r.lang || '', langManual: true, error: '' };
+      name: r.name, phone: r.phone, consent: r.consent === true, notes: r.notes || '', lang: r.lang || '', langManual: true, error: '',
+      tables: (r.tables || []).slice(), tablesPicked: true };
     loadTimes();
     window.scrollTo(0, 0);
   }
@@ -925,7 +1686,7 @@
   function renderForm(b) {
     var s = state.start;
     var editing = !!b.id;
-    var body = '<div class="section-title" style="margin-top:4px">' + esc(T.date) + '</div>' + datePicker(b.date, 'b-date', 'form');
+    var body = '<div class="card cal inline">' + calHtml({ mode: 'form', month: b.calMonth || b.date.slice(0, 7) }, true) + '</div>';
     body += '<div class="section-title">' + esc(T.peopleQ) + '</div><div class="grid">';
     for (var n = 1; n <= 7; n++) {
       body += '<button class="chip" data-act="b-people" data-n="' + n + '" aria-pressed="' + (b.people === n && !b.bigPeople) + '">' + n + '</button>';
@@ -950,6 +1711,7 @@
         return '<button class="chip" data-act="b-time" data-t="' + t + '" aria-pressed="' + (b.time === t) + '">' + t + '</button>';
       }).join('') + '</div>';
     }
+    body += formTablesHtml(b);
     body += '<form data-form="book" novalidate>' +
       '<label class="field"><span>' + esc(T.name) + '</span><input type="text" name="name" autocomplete="off" maxlength="60" value="' + esc(b.name) + '"></label>' +
       '<label class="field"><span>' + esc(T.phone) + '</span><input type="tel" name="phone" autocomplete="off" placeholder="' + esc(T.phonePh) + '" value="' + esc(b.phone) + '"></label>' +
@@ -967,6 +1729,24 @@
       (editing ? '<button class="btn block" type="button" data-act="edit-back" style="margin-top:10px">' + esc(T.editBack) + '</button>' : '') +
       '</form>';
     frame(editing ? T.editTitle : T.bookTitle, editing ? b.title : T.bookSub, body);
+  }
+
+  // The tables for the chosen time: the app's suggestion, kept while staff's own pick is still free.
+  function fitTables(b) {
+    var st = b.slotTables && b.time ? b.slotTables[b.time] : null;
+    if (!st) return;
+    if (b.tablesPicked && b.tables.length && b.tables.every(function (id) { return st.free.indexOf(id) !== -1; })) return;
+    b.tablesPicked = false;
+    b.tables = st.suggest.slice();
+  }
+
+  function formTablesHtml(b) {
+    if (!halls() || !b.time || !b.slotTables || !b.slotTables[b.time]) return '';
+    var seats = seatSum(b.tables, b.slotDay);
+    return '<div class="section-title">' + esc(T.table) + '</div><div class="card f-tables"><div class="f-t-text">' +
+      (b.tables.length ? '<b>' + esc(b.tables.join(' + ')) + '</b><span class="muted"> · ' + esc(T.seatsN(seats)) + '</span>' : '<span class="muted">' + esc(T.tableNone) + '</span>') +
+      (b.tables.length && seats < b.people ? '<p class="hint warn">' + esc(T.tableSmall(seats)) + '</p>' : '') + '</div>' +
+      '<button type="button" class="btn small" data-act="f-tables">' + esc(b.tables.length ? T.tableChange : T.tablePick) + '</button></div>';
   }
 
   function keepTyped() {
@@ -1006,7 +1786,10 @@
       b.loadingTimes = false;
       b.times = res.ok ? res.times : [];
       b.closures = res.ok ? res.closures || [] : [];
+      b.slotTables = res.ok ? res.tables || null : null;
+      b.slotDay = res.ok ? res.day || null : null;
       if (b.times.indexOf(keep) !== -1) b.time = keep;
+      fitTables(b);
       if (!res.ok) b.error = res.reason === 'network' ? T.network : T.error;
       keepTyped();
       render();
@@ -1032,6 +1815,7 @@
     var data = { date: b.date, time: b.time, people: b.people, name: b.name.trim(), phone: b.phone.trim(), consent: b.consent,
       notes: b.notes.trim(), lang: b.lang };
     if (b.id) data.id = b.id;
+    if (halls() && b.tables && b.tables.length) data.tables = b.tables;
     call(b.id ? 'update' : 'book', data).then(function (res) {
       if (cur() !== b) return;
       if (res.ok && b.id) {
@@ -1046,7 +1830,8 @@
       if (res.ok) {
         var it = res.item;
         sheet('<div class="ok-mark">' + ICONS.check + '</div><h2>' + esc(T.saved) + '</h2>' +
-          '<p class="muted">' + esc(dateLong(it.date || b.date) + ' ' + it.time + ' · ' + T.people(it.people) + ' · ' + it.name) + '</p>' +
+          '<p class="muted">' + esc(dateLong(it.date || b.date) + ' ' + it.time + ' · ' + T.people(it.people) + ' · ' + it.name +
+            (it.tables && it.tables.length ? ' · ' + T.table + ' ' + it.tables.join(' + ') : '')) + '</p>' +
           '<div class="row"><button class="btn" data-act="book-again">' + esc(T.newOne) + '</button>' +
           '<button class="btn primary" data-act="see-day" data-date="' + esc(b.date) + '">' + esc(T.seeDay) + '</button></div>');
         newBooking(b.date);
@@ -1054,7 +1839,8 @@
         return;
       }
       if (res.reason === 'full') { b.error = T.full; loadTimes(); return; }
-      b.error = failText(res);
+      if (res.reason === 'table_taken') { b.error = tableFail(res); b.tablesPicked = false; loadTimes(); return; }
+      b.error = res.reason === 'table' ? T.tableNeed : failText(res);
       render();
     });
   }
@@ -1124,6 +1910,7 @@
     }
     body += '</div>';
     if (me.role === 'vadovas') {
+      if (halls()) body += '<div class="section-title">' + esc(T.sitTitle) + '</div><div class="card sit">' + sitHtml() + '</div>';
       body += '<div class="section-title">' + esc(T.peopleTitle) + '</div>';
       if (!state.people) body += '<div class="card empty">' + esc(T.loading) + '</div>';
       else body += '<div class="list">' + state.people.map(function (p) {
@@ -1148,6 +1935,60 @@
     }
     body += '<p style="margin-top:28px"><button class="btn block danger" data-act="logout">' + esc(T.logout) + '</button></p>';
     frame(T.moreTitle, restSub(), body);
+  }
+
+  function sitHtml() {
+    var m = tableLen();
+    var st = state.stats;
+    var out = '<p class="sit-now">' + esc(T.sitNow(m)) + '</p>';
+    if (!st) out += '<p class="muted">' + esc(T.loading) + '</p>';
+    else if (st.failed) out += '<p class="muted">' + esc(T.network) + '</p>';
+    else if (st.suggest == null) out += '<p class="muted">' + esc(T.sitFew(st.count)) + '</p>';
+    else {
+      out += '<p>' + esc(T.sitHave(st.count, st.days, st.minutes)) + '</p><div class="sit-groups">' + st.groups.map(function (g) {
+        return '<div><span>' + esc(T.sitGroup(g.from, g.to)) + '</span><b>' + (g.minutes != null ? esc(g.minutes + ' min.') : '–') + '</b></div>';
+      }).join('') + '</div><p><b>' + esc(T.sitSuggest(st.suggest)) + '</b></p>' +
+        (st.suggest !== m ? '<button class="btn small" data-act="sit-use" data-m="' + st.suggest + '">' + esc(T.sitUse) + '</button>' : '');
+    }
+    var opts = '';
+    for (var v = 60; v <= 300; v += 15) opts += '<option value="' + v + '"' + (v === m ? ' selected' : '') + '>' + v + '</option>';
+    return out + '<form data-form="minutes" class="sit-form"><label class="field"><span>' + esc(T.sitPick) + '</span><select name="minutes">' + opts + '</select></label>' +
+      '<button class="btn block" type="submit">' + esc(T.sitSave) + '</button></form>';
+  }
+
+  function loadStats() {
+    if (state.start.me.role !== 'vadovas' || !halls()) return;
+    call('stats').then(function (res) {
+      state.stats = res.ok ? res : { failed: true };
+      if (state.tab === 'more' && !document.querySelector('.backdrop')) render();
+    });
+  }
+
+  function saveMinutes(m) {
+    var was = state.start.tableMinutes;
+    if (!m || m === tableLen()) return;
+    state.start.tableMinutes = m;
+    render();
+    toast(T.sitSaved);
+    call('minutes', { minutes: m }).then(function (res) {
+      if (res.ok) return;
+      state.start.tableMinutes = was;
+      if (state.tab === 'more') render();
+      toast(res.reason === 'network' ? T.network : T.error);
+    });
+  }
+
+  function stepBy(k, delta, t) {
+    var max = state.start.maxPhoneGroup || 20;
+    if (k === 'pick' && state.pick) {
+      state.pick.people = Math.max(1, Math.min(max, state.pick.people + delta));
+      resheet(pickHtml());
+    } else if (k === 'q' && state.queueForm) {
+      state.queueForm.people = Math.max(1, Math.min(max, state.queueForm.people + delta));
+      resheet(queueHtml());
+    } else if (k === 'seats') {
+      stepSeats(t, delta);
+    }
   }
 
   function loadPeople() {
@@ -1241,16 +2082,17 @@
         break;
       case 'retry': state.error = ''; loadDay(state.date); break;
       case 'pick-day': state.open = null; loadDay(el.dataset.date); break;
-      case 'day-step': {
-        var lim = calBounds('list');
-        var next = addDays(state.date, Number(el.dataset.n));
-        if (next < lim.min || next > lim.max) break;
-        state.open = null;
-        loadDay(next);
-        break;
-      }
+      case 'hall': state.hall = el.dataset.h; render(); break;
+      case 'table': openTable(el.dataset.t); break;
       case 'cal-open': keepTyped(); openCal(el.dataset.mode); break;
       case 'cal-month': {
+        if (el.dataset.inline) {
+          var fb = cur();
+          fb.calMonth = shiftMonth(fb.calMonth || fb.date.slice(0, 7), Number(el.dataset.n));
+          var ib = app.querySelector('.cal.inline');
+          if (ib) ib.innerHTML = calHtml({ mode: 'form', month: fb.calMonth }, true);
+          break;
+        }
         state.cal.month = shiftMonth(state.cal.month, Number(el.dataset.n));
         var box = document.querySelector('.backdrop .cal');
         if (box) box.innerHTML = calHtml();
@@ -1282,10 +2124,22 @@
       case 'cancel': askCancel(id); break;
       case 'cancel-yes': doCancel(id, el); break;
       case 'close': closeSheet(); break;
+      case 'walkin': state.pick = null; openPick('walkin', null, el.dataset.t); break;
+      case 'move': openPick('move', findItem(id)); break;
+      case 'pick-t': togglePick(el.dataset.t); break;
+      case 'pick-ok': pickOk(el); break;
+      case 'step': stepBy(el.dataset.k, Number(el.dataset.d), el.dataset.t); break;
+      case 'seats-reset': resetSeats(el.dataset.t); break;
+      case 'q-open': openQueue(); break;
+      case 'q-here': doArrive(id, 'atvyko', el, [el.dataset.t]); break;
+      case 'unqueue': doUnqueue(id); break;
+      case 'terrace': toggleTerrace(); break;
+      case 'f-tables': keepTyped(); openPick('form'); break;
+      case 'sit-use': saveMinutes(Number(el.dataset.m)); break;
       case 'b-date': keepTyped(); cur().date = el.dataset.date; cur().error = ''; loadTimes(); break;
       case 'b-people': keepTyped(); cur().bigPeople = false; cur().people = Number(el.dataset.n); cur().error = ''; loadTimes(); break;
       case 'b-big': keepTyped(); cur().bigPeople = true; cur().people = 0; cur().time = ''; render(); focusLater('[data-act=b-people-input]'); break;
-      case 'b-time': keepTyped(); cur().time = el.dataset.t; cur().error = ''; render(); break;
+      case 'b-time': keepTyped(); cur().time = el.dataset.t; cur().error = ''; fitTables(cur()); render(); break;
       case 'book-again': closeSheet(); break;
       case 'see-day': closeSheet(); state.tab = 'list'; state.day = null; loadDay(el.dataset.date); break;
       case 'mark-sent': markSent(id, el); break;
@@ -1345,6 +2199,9 @@
       if (f && !f.langManual) { f.lang = guessLang(el.value); showLang(f.lang); }
       return;
     }
+    if (el.dataset.in === 'pick-name' && state.pick) { state.pick.name = el.value; return; }
+    if (el.dataset.in === 'q-name' && state.queueForm) { state.queueForm.name = el.value; return; }
+    if (el.dataset.in === 'q-phone' && state.queueForm) { state.queueForm.phone = el.value; return; }
     if (el.dataset.act !== 'b-people-input') return;
     var n = Number(el.value);
     clearTimeout(peopleTimer);
@@ -1373,6 +2230,10 @@
       join(f.code.value);
     } else if (f.dataset.form === 'book') {
       saveForm(f);
+    } else if (f.dataset.form === 'queue') {
+      submitQueue();
+    } else if (f.dataset.form === 'minutes') {
+      saveMinutes(Number(f.elements.minutes.value));
     } else if (f.dataset.form === 'close') {
       submitClose(false, f.querySelector('button[type=submit]'));
     } else if (f.dataset.form === 'invite') {
@@ -1399,11 +2260,11 @@
     state.q = '';
     state.found = null;
     closeSheet();
-    if (tab === 'list') loadDay(state.date);
+    if (tab === 'list' || tab === 'plan') loadDay(state.date);
     if (tab === 'book' && !state.book) newBooking(state.date >= state.start.today ? state.date : state.start.today);
     if (tab === 'book' && state.book.people && !state.book.times) return loadTimes();
     if (tab === 'remind') loadReminders();
-    if (tab === 'more') { state.invite = null; loadPeople(); }
+    if (tab === 'more') { state.invite = null; loadPeople(); loadStats(); }
     render();
     window.scrollTo(0, 0);
   }
@@ -1415,7 +2276,7 @@
     var old = state.book;
     setRest(id);
     state.edit = null; state.open = null; state.q = ''; state.found = null;
-    state.day = null; state.reminders = null; state.error = '';
+    state.day = null; state.reminders = null; state.error = ''; state.pick = null; state.stats = null; state.queueForm = null;
     closeSheet();
     app.querySelectorAll('[data-act=rest]').forEach(function (b) { b.disabled = true; b.setAttribute('aria-pressed', String(b.dataset.r === id)); });
     return call('start').then(function (res) {
@@ -1423,13 +2284,15 @@
       state.start = res;
       setRest(res.rest);
       state.book = null;
+      state.hall = null;
+      if (state.tab === 'plan' && !res.layout) state.tab = 'list';
       if (old) {
         newBooking(old.date);
         ['people', 'bigPeople', 'name', 'phone', 'consent', 'notes', 'lang', 'langManual'].forEach(function (k) { state.book[k] = old[k]; });
       }
       loadReminders();
       if (state.tab === 'book' && state.book.people) return loadTimes();
-      if (state.tab === 'list') loadDay(state.date);
+      if (state.tab === 'list' || state.tab === 'plan') loadDay(state.date);
       else render();
     });
   }
@@ -1448,7 +2311,7 @@
     navigator.serviceWorker.addEventListener('message', function (e) {
       if (!state.start || !e.data) return;
       if (e.data.type === 'open') openFrom(e.data);
-      if (e.data.type === 'changed') { if (state.tab === 'list' && listIdle()) loadDay(state.date); loadReminders(); }
+      if (e.data.type === 'changed') { if (dayView()) loadDay(state.date); loadReminders(); }
     });
   }
   window.addEventListener('beforeinstallprompt', function (e) {
@@ -1457,13 +2320,13 @@
     if (!state.key) renderJoin();
   });
 
-  // Fresh list when the phone comes back to the app, and every minute while open.
+  // Fresh list and plan when the phone comes back to the app, and every 20 seconds while open.
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && state.start) { if (state.tab === 'list' && listIdle()) loadDay(state.date); loadReminders(); }
+    if (document.visibilityState === 'visible' && state.start) { if (dayView()) loadDay(state.date); loadReminders(); }
   });
   setInterval(function () {
-    if (document.visibilityState === 'visible' && state.start && state.tab === 'list' && listIdle() && !document.querySelector('.backdrop')) loadDay(state.date);
-  }, 60000);
+    if (document.visibilityState === 'visible' && state.start && dayView() && !document.querySelector('.backdrop')) loadDay(state.date);
+  }, 20000);
 
   // ---------- start ----------
 
@@ -1482,6 +2345,7 @@
       state.start = res;
       setRest(res.rest);
       state.date = /^\d{4}-\d{2}-\d{2}$/.test(q.get('date') || '') ? q.get('date') : res.today;
+      if (!q.has('date')) state.tab = res.layout ? 'plan' : 'list';
       // Events already in the inbox are not news for this phone.
       call('inbox', { since: 0 }).then(function (r) {
         var last = r.ok && r.events.length ? r.events[r.events.length - 1].seq : 0;
