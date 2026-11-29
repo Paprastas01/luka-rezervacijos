@@ -127,6 +127,8 @@ textarea { padding: 12px 14px; min-height: 64px; line-height: 1.4; resize: verti
 .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .note-chips { flex-wrap: wrap; overflow: visible; }
+.lang-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 320px; margin: 0 auto; overflow: visible; }
+@media (min-width: 560px) { .lang-switch { grid-template-columns: repeat(4, auto); max-width: none; justify-content: center; } }
 .chip {
   flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px;
   border: 1px solid var(--line); background: #fff; font-weight: 600; font-size: 15px;
