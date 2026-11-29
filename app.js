@@ -10,7 +10,14 @@
   var KEY_STORE = 'luka.key';
   var REST_STORE = 'luka.rest'; // the restaurant shown last, for people who see more than one
 
-  var T = {
+  // <dictionaries>
+  function plural(n, one, few, many) {
+    var t = n % 10, h = n % 100;
+    if (t === 1 && h !== 11) return one;
+    if (t >= 2 && t <= 9 && (h < 10 || h >= 20)) return few;
+    return many;
+  }
+  var LT = {
     appName: 'Luka rezervacijos',
     tabs: { plan: 'Salė', list: 'Sąrašas', book: 'Nauja', remind: 'Priminimai', more: 'Nustatymai' },
     today: 'Šiandien', tomorrow: 'Rytoj', otherDate: 'Kita data', back: 'Atgal',
@@ -18,6 +25,10 @@
     network: 'Nėra ryšio su sąrašu. Patikrinkite internetą ir bandykite dar kartą.',
     error: 'Nepavyko. Bandykite dar kartą.',
     retry: 'Bandyti dar kartą',
+    lost: 'Atsakymas negautas. Spauskite dar kartą: jei jau išsaugota, antrą kartą neįrašys.',
+    stale: 'Nepavyko atnaujinti. Rodomas paskutinis gautas sąrašas.',
+    updateReady: 'Yra nauja programėlės versija.',
+    updateNow: 'Atnaujinti',
     // join
     joinTitle: 'Luka rezervacijos',
     joinText: 'Įveskite kodą, kurį gavote iš vadovo.',
@@ -87,7 +98,8 @@
     full: 'Tuo laiku vietos nebėra. Pasirinkite kitą laiką.',
     closed: 'Tą dieną restoranas nedirba.',
     badName: 'Įrašykite vardą (bent 2 raidės).',
-    badPhone: 'Patikrinkite telefono numerį.',
+    badPhone: 'Numeris neatpažintas: pasirinkite šalį arba rašykite numerį su +.',
+    country: 'Šalis',
     badField: 'Patikrinkite laukelius.',
     // reminders
     remindTitle: 'Rytojaus priminimai',
@@ -103,8 +115,8 @@
     you: 'Jūs',
     role: { vadovas: 'vadovas', darbuotojas: 'darbuotojas' },
     notif: 'Pranešimai',
-    notifOn: 'Įjungti. Šis telefonas praneš apie naujas ir atšauktas rezervacijas.',
-    notifOff: 'Išjungti. Šis telefonas apie naujas rezervacijas nepraneš.',
+    notifOn: 'Įjungta. Šis telefonas praneš apie naujas ir atšauktas rezervacijas.',
+    notifOff: 'Išjungta. Šis telefonas apie naujas rezervacijas nepraneš.',
     notifEnable: 'Įjungti pranešimus',
     notifDisable: 'Išjungti',
     notifTest: 'Išbandyti',
@@ -209,6 +221,7 @@
     seatsN: function (n) { return n + ' ' + plural(n, 'vieta', 'vietos', 'vietų'); },
     tableFree: 'Laisvas',
     tableNone: 'Tuo laiku tokiai grupei laisvo stalo nėra. Pasirinkite stalus patys.',
+    tableManual: 'Programėlė pati sujungia iki 6 šalia stovinčių stalų. Šiai grupei to nepakanka: pažymėkite stalus patys.',
     tablePickHelp: 'Pažymėkite vieną ar kelis stalus. Sujungtų stalų vietos sumuojamos.',
     tableNeed: 'Pasirinkite stalą.',
     tableSmall: function (n) { return 'Pažymėtuose staluose tik ' + n + ' ' + plural(n, 'vieta', 'vietos', 'vietų') + '.'; },
@@ -216,6 +229,7 @@
     tableClosed: 'Terasa uždaryta',
     seat: 'Atsisėdo', left: 'Išėjo', move: 'Perkelti', stillSeated: 'Dar sėdi',
     moveTitle: function (n) { return 'Perkelti: ' + n; },
+    moveNow: function (t) { return 'Dabar: ' + t; },
     moved: 'Perkelta.',
     seatedSince: function (t) { return 'Sėdi nuo ' + t; },
     nextRes: 'Rezervuota',
@@ -248,6 +262,8 @@
     terraceOpen: 'Terasa atidaryta',
     terraceClosed: 'Terasa šiai dienai uždaryta. Naujų rezervacijų terasoje nebus.',
     terraceClose: 'Uždaryti',
+    // Hall names come from the floor plan data in Lithuanian ('Terasa', 'Salė S').
+    hallName: function (h) { return h.name; },
     terraceReopen: 'Atidaryti',
     terraceLeft: function (n) { return 'Terasoje dar ' + n + ' ' + plural(n, 'rezervacija', 'rezervacijos', 'rezervacijų') + '. Perkelkite jas į vidų.'; },
     rain: function (p, t) { return 'Lietaus tikimybė iki ' + p + ' %, apie ' + t + '.'; },
@@ -267,15 +283,564 @@
     listTitle: 'Rezervacijos',
     noFreeNow: 'Laisvų stalų dabar nėra.',
     tableUntil: function (t) { return 'iki ' + t; },
-    tableApart: 'Pažymėti stalai stovi ne greta.'
+    tableApart: 'Pažymėti stalai stovi ne greta.',
+    // language switch, calendar and date formats
+    appLang: 'Programėlės kalba',
+    appLangHelp: 'Kalba išsaugoma šiame telefone.',
+    tabsLabel: 'Skiltys',
+    wd: ['sekmadienis', 'pirmadienis', 'antradienis', 'trečiadienis', 'ketvirtadienis', 'penktadienis', 'šeštadienis'],
+    wdShort: ['Sk', 'Pr', 'An', 'Tr', 'Kt', 'Pn', 'Št'],
+    // 'Penktadienis, lapkričio 28 d.' (+ '2027 m.' when it is not this year); w is capitalised, y is '' or the year
+    dateFmt: function (w, y, m, d) { return w + ', ' + (y ? y + ' m. ' : '') + m + ' ' + d + ' d.'; },
+    calYear: function (y, month) { return y + ' m. ' + month; },
+    minShort: function (n) { return n + ' min.'; }
   };
+
+  // ---------- interface languages ----------
+  // LT is the base dictionary; ES and RU carry the same keys and function signatures
+  // (test/kalbos.test.js checks this). Spanish: Spain, polite "usted". Russian: polite "вы".
+  function plural2(n, one, many) { return n === 1 ? one : many; }
+  function pluralRu(n, one, few, many) {
+    var t = n % 10, h = n % 100;
+    if (t === 1 && h !== 11) return one;
+    if (t >= 2 && t <= 4 && (h < 12 || h > 14)) return few;
+    return many;
+  }
+
+  var ES = {
+    appName: 'Luka reservas',
+    tabs: { plan: 'Sala', list: 'Lista', book: 'Nueva', remind: 'Avisos', more: 'Ajustes' },
+    tabsLabel: 'Secciones',
+    today: 'Hoy', tomorrow: 'Mañana', otherDate: 'Otra fecha', back: 'Atrás',
+    loading: 'Cargando…',
+    network: 'Sin conexión con la lista. Compruebe internet e inténtelo de nuevo.',
+    error: 'No se pudo. Inténtelo de nuevo.',
+    retry: 'Reintentar',
+    lost: 'No se recibió respuesta. Pulse de nuevo: si ya se guardó, no se guardará dos veces.',
+    stale: 'No se pudo actualizar. Se muestra la última lista recibida.',
+    updateReady: 'Hay una nueva versión de la aplicación.',
+    updateNow: 'Actualizar',
+    appLang: 'Idioma de la aplicación',
+    appLangHelp: 'El idioma se guarda en este teléfono.',
+    joinTitle: 'Luka reservas',
+    joinText: 'Introduzca el código que le dio el responsable.',
+    joinCode: 'Código de acceso',
+    joinBtn: 'Entrar',
+    joinBad: 'El código no es válido o ha caducado. Pida uno nuevo al responsable.',
+    joinWait: 'Demasiados intentos. Espere 15 minutos.',
+    setupWhy: 'Solo así el teléfono mostrará los avisos de nuevas reservas.',
+    safariTitle: 'Primero añada la aplicación a la pantalla de inicio',
+    safariSteps: function (ico, w) {
+      return ['En la barra del navegador pulse ' + ico.share + '. Si no lo ve, pulse ' + ico.more + ' y luego ' + w.share + '.',
+        'En la lista que se abre pulse ' + ico.add + ' ' + w.add + ' (puede que tenga que desplazarse hacia abajo). Después pulse ' + w.ok + ' arriba.',
+        'Entre las aplicaciones del teléfono aparecerá el icono <b>Rezervacijos</b>. Abra la aplicación desde ahí e introduzca el código.'];
+    },
+    inappTitle: 'Primero abra esta página en el navegador «Safari»',
+    inappText: 'Ahora la página está abierta dentro de otra aplicación (por ejemplo, «Telegram»). Desde aquí no se puede añadir la aplicación.',
+    inappSteps: function (ico) {
+      return ['En la parte inferior de la pantalla pulse ' + ico.compass + '. Si no aparece, pulse ' + ico.more + ' y <b>Open in Safari</b> u <b>Open in browser</b>.',
+        'En «Safari» se abrirá de nuevo esta página y le mostrará qué hacer a continuación.'];
+    },
+    browserText: 'Ahora la página está abierta en otro navegador. Solo podrá añadir la aplicación desde «Safari».',
+    chromeTitle: 'Primero abra esta página en el navegador «Chrome»',
+    chromeSteps: function (ico) {
+      return ['Arriba a la derecha pulse ' + ico.dots + ' y <b>Open in Chrome</b> u <b>Open in browser</b>.',
+        'En «Chrome» se abrirá de nuevo esta página y le mostrará qué hacer a continuación.'];
+    },
+    wordsNote: 'Los nombres dependen del idioma del teléfono; los iconos son siempre los mismos.',
+    copyHelp: function (browser, afterSteps) {
+      return (afterSteps ? '¿No funciona? ' : '') + 'Copie el enlace y péguelo en el navegador «' + browser + '».';
+    },
+    copyLink: 'Copiar enlace',
+    copyFail: 'No se pudo copiar. El enlace está debajo del botón.',
+    setupSkip: 'Continuar aquí, sin avisos',
+    setupSkipNote: 'El código sirve una sola vez: si lo introduce aquí, la aplicación necesitará un código nuevo.',
+    icoShare: 'cuadrado con flecha hacia arriba',
+    icoMore: 'tres puntos',
+    icoAdd: 'cuadrado con un más',
+    icoCompass: 'brújula',
+    install: 'Instalar la aplicación',
+    people: function (n) { return n + ' pers.'; },
+    summary: function (n, p) { return n + ' ' + plural2(n, 'reserva', 'reservas') + ' · ' + p + ' ' + plural2(p, 'persona', 'personas'); },
+    empty: 'No hay reservas para este día.',
+    cancelledTitle: 'Canceladas',
+    call: 'Llamar',
+    cancel: 'Cancelar',
+    cancelQ: '¿Cancelar la reserva?',
+    cancelYes: 'Sí, cancelar',
+    no: 'No',
+    cancelled: 'Reserva cancelada. El sitio queda libre.',
+    already: 'Esta reserva ya está cancelada.',
+    bookTitle: 'Nueva reserva',
+    bookSub: 'Cuando un cliente llama',
+    date: 'Fecha', peopleQ: '¿Cuántas personas?', more: 'Más', time: 'Hora',
+    pickFirst: 'Elija la fecha y el número de personas.',
+    noTimes: 'No quedan horas libres para un grupo así ese día.',
+    tooBig: function (n) { return 'Para grupos de más de ' + n + ' personas la reserva se acuerda aparte.'; },
+    name: 'Nombre', phone: 'Teléfono', phonePh: '+34 600 000 000',
+    consent: 'El cliente acepta recibir un recordatorio por WhatsApp el día antes',
+    save: 'Guardar reserva',
+    saved: 'Reserva guardada',
+    newOne: 'Nueva reserva',
+    seeDay: 'Ver la lista del día',
+    full: 'A esa hora no hay sitio. Elija otra hora.',
+    closed: 'Ese día el restaurante está cerrado.',
+    badName: 'Escriba el nombre (al menos 2 letras).',
+    badPhone: 'Número no reconocido: elija el país o escriba el número con +.',
+    country: 'País',
+    badField: 'Revise los campos.',
+    remindTitle: 'Recordatorios de mañana',
+    remindHelp: 'Pulse «WhatsApp», envíe el mensaje preparado y marque «Enviado».',
+    remindNone: 'Para mañana no hay recordatorios que enviar.',
+    whatsapp: 'WhatsApp',
+    markSent: 'Enviado',
+    sent: 'enviado',
+    waiting: 'pendiente',
+    noConsent: 'No quiere recibir recordatorios',
+    moreTitle: 'Ajustes',
+    you: 'Usted',
+    role: { vadovas: 'responsable', darbuotojas: 'empleado' },
+    notif: 'Notificaciones',
+    notifOn: 'Activadas. Este teléfono avisará de reservas nuevas y canceladas.',
+    notifOff: 'Desactivadas. Este teléfono no avisará de reservas nuevas.',
+    notifEnable: 'Activar notificaciones',
+    notifDisable: 'Desactivar',
+    notifTest: 'Probar',
+    notifTestSent: 'Enviado. La notificación debería llegar en unos segundos.',
+    notifIos: 'Las notificaciones solo funcionan si la aplicación está añadida a la pantalla de inicio y se abre desde ahí.',
+    notifNo: 'Este navegador no admite notificaciones.',
+    notifDenied: 'Notificaciones bloqueadas. Actívelas en los ajustes del teléfono para esta aplicación.',
+    notifAsk: '¿Activar notificaciones?',
+    notifAskText: 'El teléfono avisará cuando alguien reserve en la página web o cancele una reserva.',
+    later: 'Más tarde',
+    peopleTitle: 'Personal',
+    active: 'conectado',
+    invited: function (until) { return 'pendiente de conectar, el código vale hasta ' + until; },
+    pushOn: 'avisos activados', pushOff: 'avisos desactivados',
+    remove: 'Quitar',
+    removeQ: function (n) { return '¿Quitar a ' + n + '?'; },
+    removeText: 'El teléfono de esta persona dejará de ver las reservas. Más tarde puede invitarla de nuevo.',
+    removed: 'Quitado.',
+    restSwitch: 'Restaurante',
+    inviteRests: 'Restaurantes',
+    pickRest: 'Marque al menos un restaurante.',
+    restGone: 'Ya no tiene acceso a este restaurante. Se muestra otro.',
+    inviteTitle: 'Invitar a una persona',
+    inviteName: 'Nombre',
+    inviteRole: 'Permisos',
+    roleStaff: 'Empleado',
+    roleManager: 'Responsable (puede invitar)',
+    inviteBtn: 'Crear código',
+    inviteCode: 'Código de acceso',
+    inviteUntil: function (u) { return 'Vale hasta ' + u + ', para un solo teléfono.'; },
+    inviteShare: 'Enviar el código',
+    inviteCopied: 'Copiado.',
+    inviteText: function (code) {
+      return 'Luka reservas. En el teléfono abra ' + location.origin + location.pathname +
+        ' y siga lo que muestre la pantalla. Al final introduzca el código ' + code + '.';
+    },
+    logout: 'Cerrar sesión en este teléfono',
+    logoutQ: '¿Cerrar sesión en este teléfono?',
+    logoutText: 'Para volver a entrar necesitará un código nuevo del responsable.',
+    logoutYes: 'Cerrar sesión',
+    managerOnly: 'Solo lo puede hacer el responsable.',
+    prevDay: 'Día anterior', nextDay: 'Día siguiente',
+    calTitle: 'Elija la fecha',
+    prevMonth: 'Mes anterior', nextMonth: 'Mes siguiente',
+    calClosed: 'Días en gris: el restaurante está cerrado.',
+    months: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+    monthsGen: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+    monthsShort: ['ene.', 'feb.', 'mar.', 'abr.', 'may.', 'jun.', 'jul.', 'ago.', 'sept.', 'oct.', 'nov.', 'dic.'],
+    wd: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
+    wdShort: ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá'],
+    dateFmt: function (w, y, m, d) { return w + ', ' + d + ' de ' + m + (y ? ' de ' + y : ''); },
+    calYear: function (y, month) { return month + ' ' + y; },
+    minShort: function (n) { return n + ' min'; },
+    searchPh: 'Buscar por nombre o teléfono',
+    searchLabel: 'Búsqueda',
+    searchNone: 'No se encontró nada.',
+    searchMore: 'Se muestran 30 reservas. Afine la búsqueda.',
+    arrived: 'Llegó', noShow: 'No vino', unmark: 'Quitar marca',
+    tagArrived: 'llegó', tagNoShow: 'no vino',
+    marks: function (a, n) { return [a ? 'llegó ' + a : '', n ? 'no vino ' + n : ''].filter(Boolean).join(' · '); },
+    future: 'La llegada solo se puede marcar el día de la reserva o después.',
+    edit: 'Cambiar',
+    editTitle: 'Cambiar reserva',
+    saveEdit: 'Guardar cambios',
+    editBack: 'Volver sin cambiar',
+    editSaved: 'Cambios guardados.',
+    editNone: 'No se ha cambiado nada.',
+    editCancelled: 'Esta reserva está cancelada y ya no se puede cambiar.',
+    tooSoon: 'Esa hora ya ha pasado. Elija otra.',
+    tooFar: 'Todavía no aceptamos reservas con tanta antelación.',
+    notes: 'Notas (opcional)',
+    notesPh: 'Ej.: alergia a los frutos secos',
+    noteChips: [['Alergia', 'Alergia: '], ['Trona', 'Trona'], ['Cumpleaños', 'Cumpleaños'], ['Terraza', 'Terraza']],
+    lang: 'Idioma del recordatorio',
+    langHelp: 'Se elige según el número de teléfono. Puede cambiarlo.',
+    langNames: { es: 'Español', en: 'Inglés', fr: 'Francés', nl: 'Neerlandés', de: 'Alemán' },
+    closeOpen: 'Cerrar un día u horas',
+    closeTitle: 'No aceptar reservas',
+    closeWhole: 'Todo el día', closeHours: 'Ciertas horas',
+    closeFrom: 'Desde', closeTo: 'Hasta', closeToEnd: 'el final del día',
+    closeReason: 'Motivo (opcional)', closeReasonPh: 'Ej.: fiesta privada',
+    closeBtn: 'Cerrar',
+    closeHasQ: function (n) { return 'En ese momento ya hay ' + n + ' ' + plural2(n, 'reserva', 'reservas') + '.'; },
+    closeHasText: 'Seguirán vigentes. En ese momento no se aceptarán nuevas reservas.',
+    closeYes: 'Cerrar de todos modos',
+    closedOk: 'Cerrado. En ese momento no se aceptarán nuevas reservas.',
+    closePast: 'No se puede cerrar un día pasado.',
+    closeBadTo: 'El final debe ser posterior al inicio.',
+    closeLong: 'El motivo es demasiado largo (máximo 80 caracteres).',
+    bandWhole: 'Cerrado todo el día',
+    bandHours: function (f, t) { return 'Cerrado ' + (t ? 'de ' + f + ' a ' + t : 'desde ' + f); },
+    bandBy: function (n) { return 'Introducido por ' + n; },
+    weekdayClosed: 'Este día de la semana el restaurante está cerrado.',
+    reopen: 'Anular el cierre',
+    reopenQ: '¿Anular el cierre?',
+    reopenText: 'Se volverán a aceptar reservas en ese momento.',
+    reopened: 'Cierre anulado. Se aceptan reservas de nuevo.',
+    legendFree: 'Libres', legendRes: 'Reservadas', legendSeat: 'Ocupadas',
+    table: 'Mesa', tableChange: 'Cambiar', tableDone: 'Listo',
+    seatsN: function (n) { return n + ' ' + plural2(n, 'plaza', 'plazas'); },
+    tableFree: 'Libre',
+    tableNone: 'A esa hora no hay mesa libre para un grupo así. Elija las mesas usted.',
+    tableManual: 'La aplicación une sola hasta 6 mesas contiguas. Para este grupo no basta: marque las mesas usted.',
+    tablePickHelp: 'Marque una o varias mesas. Las plazas de las mesas unidas se suman.',
+    tableNeed: 'Elija una mesa.',
+    tableSmall: function (n) { return 'Las mesas marcadas solo tienen ' + n + ' ' + plural2(n, 'plaza', 'plazas') + '.'; },
+    tableTaken: function (t, n, time) { return 'La mesa ' + t + ' ya está ocupada' + (n ? ': ' + n + (time ? ', ' + time : '') : '') + '. Elija otra.'; },
+    tableClosed: 'Terraza cerrada',
+    seat: 'Se sentó', left: 'Se fue', move: 'Mover', stillSeated: 'Sigue aquí',
+    moveTitle: function (n) { return 'Mover: ' + n; },
+    moveNow: function (t) { return 'Ahora: ' + t; },
+    moved: 'Movido.',
+    seatedSince: function (t) { return 'Sentados desde ' + t; },
+    nextRes: 'Reservada',
+    walkin: 'Sentar sin reserva',
+    walkinName: 'Nombre (opcional)',
+    walkinBtn: 'Sentar',
+    walkinDone: function (t) { return 'Sentados en ' + t + '.'; },
+    joinTables: 'Unir mesas',
+    daySeats: 'Plazas en mesa para este día',
+    daySeatsReset: 'Como de costumbre',
+    tagWaiting: 'en espera', tagLeft: 'se fue',
+    noName: 'Sin reserva',
+    queueTitle: 'Lista de espera',
+    queueAdd: 'Apuntar a alguien en espera',
+    queueName: 'Nombre',
+    queuePhone: 'Teléfono (opcional)',
+    queueBtn: 'Apuntar',
+    queueAdded: 'Apuntado en la lista de espera.',
+    queueSince: function (t) { return 'espera desde ' + t; },
+    queueFits: function (t) { return 'Mesa libre ' + t; },
+    queueSeat: 'Sentar',
+    queueRemove: 'Quitar',
+    queueRemoved: 'Quitado de la lista.',
+    queueFreed: function (t, n) { return 'La mesa ' + t + ' está libre. Sirve para quien espera: ' + n + '.'; },
+    queueNone: 'Nadie espera.',
+    comingTitle: 'Aún llegan hoy',
+    comingNone: 'Hoy no hay más reservas.',
+    terraceOpen: 'Terraza abierta',
+    terraceClosed: 'Terraza cerrada para este día. No habrá nuevas reservas en la terraza.',
+    terraceClose: 'Cerrar',
+    hallName: function (h) { return h.id === 'T' ? 'Terraza' : h.name.replace(/^Salė/, 'Sala'); },
+    terraceReopen: 'Abrir',
+    terraceLeft: function (n) { return 'En la terraza quedan ' + n + ' ' + plural2(n, 'reserva', 'reservas') + '. ' + plural2(n, 'Pásela', 'Páselas') + ' al interior.'; },
+    rain: function (p, t) { return 'Probabilidad de lluvia hasta el ' + p + ' %, hacia las ' + t + '.'; },
+    wind: function (v, t) { return 'Viento de hasta ' + v + ' km/h, hacia las ' + t + '.'; },
+    sitTitle: 'Cuánto tiempo se guarda la mesa',
+    sitNow: function (m) { return 'Ahora la mesa se guarda ' + m + ' min por reserva.'; },
+    sitFew: function (n) { return 'Registrad' + plural2(n, 'a', 'as') + ' ' + n + ' ' + plural2(n, 'visita', 'visitas') + '. La propuesta aparecerá en aproximadamente un mes, cuando haya al menos 30 visitas.'; },
+    sitHave: function (n, d, m) { return 'En ' + d + ' días: ' + n + ' ' + plural2(n, 'visita', 'visitas') + '. Los clientes se quedan de media ' + m + ' min.'; },
+    sitGroup: function (f, t) { return t ? (f === t ? f + ' pers.' : f + '–' + t + ' pers.') : f + ' o más pers.'; },
+    sitSuggest: function (m) { return 'Se propone guardarla ' + m + ' min.'; },
+    sitUse: 'Usar la propuesta',
+    sitPick: 'Tiempo de mesa, min.',
+    sitSave: 'Guardar',
+    sitSaved: 'Tiempo de mesa cambiado.',
+    tablePick: 'Elegir mesa',
+    listTitle: 'Reservas',
+    noFreeNow: 'Ahora no hay mesas libres.',
+    tableUntil: function (t) { return 'hasta ' + t; },
+    tableApart: 'Las mesas marcadas no están juntas.'
+  };
+
+  var RU = {
+    appName: 'Luka: брони',
+    tabs: { plan: 'Зал', list: 'Список', book: 'Новая', remind: 'Напомин.', more: 'Настройки' },
+    tabsLabel: 'Разделы',
+    today: 'Сегодня', tomorrow: 'Завтра', otherDate: 'Другая дата', back: 'Назад',
+    loading: 'Загрузка…',
+    network: 'Нет связи со списком. Проверьте интернет и попробуйте ещё раз.',
+    error: 'Не получилось. Попробуйте ещё раз.',
+    retry: 'Повторить',
+    lost: 'Ответ не получен. Нажмите ещё раз: если уже сохранено, повторно не запишется.',
+    stale: 'Не удалось обновить. Показан последний полученный список.',
+    updateReady: 'Доступна новая версия приложения.',
+    updateNow: 'Обновить',
+    appLang: 'Язык приложения',
+    appLangHelp: 'Язык сохраняется на этом телефоне.',
+    joinTitle: 'Luka: брони',
+    joinText: 'Введите код, который вам дал руководитель.',
+    joinCode: 'Код доступа',
+    joinBtn: 'Войти',
+    joinBad: 'Код неверный или уже не действует. Попросите у руководителя новый.',
+    joinWait: 'Слишком много попыток. Подождите 15 минут.',
+    setupWhy: 'Только так телефон будет показывать уведомления о новых бронях.',
+    safariTitle: 'Сначала добавьте приложение на главный экран',
+    safariSteps: function (ico, w) {
+      return ['На панели браузера нажмите ' + ico.share + '. Если её не видно, нажмите ' + ico.more + ', затем ' + w.share + '.',
+        'В открывшемся списке нажмите ' + ico.add + ' ' + w.add + ' (возможно, придётся прокрутить вниз). Затем вверху нажмите ' + w.ok + '.',
+        'Среди приложений телефона появится значок <b>Rezervacijos</b>. Откройте приложение оттуда и введите код.'];
+    },
+    inappTitle: 'Сначала откройте эту страницу в браузере «Safari»',
+    inappText: 'Сейчас страница открыта внутри другого приложения (например, «Telegram»). Отсюда добавить приложение нельзя.',
+    inappSteps: function (ico) {
+      return ['Внизу экрана нажмите ' + ico.compass + '. Если его нет, нажмите ' + ico.more + ' и <b>Open in Safari</b> или <b>Open in browser</b>.',
+        'В «Safari» эта страница откроется снова и покажет, что делать дальше.'];
+    },
+    browserText: 'Сейчас страница открыта в другом браузере. Добавить приложение можно только из «Safari».',
+    chromeTitle: 'Сначала откройте эту страницу в браузере «Chrome»',
+    chromeSteps: function (ico) {
+      return ['Вверху справа нажмите ' + ico.dots + ' и <b>Open in Chrome</b> или <b>Open in browser</b>.',
+        'В «Chrome» эта страница откроется снова и покажет, что делать дальше.'];
+    },
+    wordsNote: 'Названия зависят от языка телефона, значки всегда одинаковые.',
+    copyHelp: function (browser, afterSteps) {
+      return (afterSteps ? 'Не получается? ' : '') + 'Скопируйте ссылку и вставьте её в браузере «' + browser + '».';
+    },
+    copyLink: 'Скопировать ссылку',
+    copyFail: 'Скопировать не удалось. Ссылка под кнопкой.',
+    setupSkip: 'Продолжить здесь, без уведомлений',
+    setupSkipNote: 'Код действует один раз: если ввести его здесь, для приложения понадобится новый код.',
+    icoShare: 'квадрат со стрелкой вверх',
+    icoMore: 'три точки',
+    icoAdd: 'квадрат с плюсом',
+    icoCompass: 'компас',
+    install: 'Установить приложение',
+    people: function (n) { return n + ' чел.'; },
+    summary: function (n, p) { return n + ' ' + pluralRu(n, 'бронь', 'брони', 'броней') + ' · ' + p + ' ' + pluralRu(p, 'человек', 'человека', 'человек'); },
+    empty: 'На этот день броней нет.',
+    cancelledTitle: 'Отменённые',
+    call: 'Позвонить',
+    cancel: 'Отменить',
+    cancelQ: 'Отменить бронь?',
+    cancelYes: 'Да, отменить',
+    no: 'Нет',
+    cancelled: 'Бронь отменена. Место освободилось.',
+    already: 'Эта бронь уже отменена.',
+    bookTitle: 'Новая бронь',
+    bookSub: 'Когда гость звонит',
+    date: 'Дата', peopleQ: 'Сколько человек', more: 'Больше', time: 'Время',
+    pickFirst: 'Выберите дату и число человек.',
+    noTimes: 'На этот день для такой компании свободного времени нет.',
+    tooBig: function (n) { return 'Для компании больше ' + n + ' человек бронь согласуется отдельно.'; },
+    name: 'Имя', phone: 'Телефон', phonePh: '+34 600 000 000',
+    consent: 'Гость согласен получить напоминание в WhatsApp накануне визита',
+    save: 'Сохранить бронь',
+    saved: 'Бронь сохранена',
+    newOne: 'Новая бронь',
+    seeDay: 'Открыть список дня',
+    full: 'На это время мест нет. Выберите другое время.',
+    closed: 'В этот день ресторан закрыт.',
+    badName: 'Введите имя (минимум 2 буквы).',
+    badPhone: 'Номер не распознан: выберите страну или введите номер с +.',
+    country: 'Страна',
+    badField: 'Проверьте поля.',
+    remindTitle: 'Напоминания на завтра',
+    remindHelp: 'Нажмите «WhatsApp», отправьте готовое сообщение и отметьте «Отправлено».',
+    remindNone: 'На завтра напоминаний отправлять не нужно.',
+    whatsapp: 'WhatsApp',
+    markSent: 'Отправлено',
+    sent: 'отправлено',
+    waiting: 'ожидает',
+    noConsent: 'Напоминания не нужны',
+    moreTitle: 'Настройки',
+    you: 'Вы',
+    role: { vadovas: 'руководитель', darbuotojas: 'сотрудник' },
+    notif: 'Уведомления',
+    notifOn: 'Включены. Этот телефон сообщит о новых и отменённых бронях.',
+    notifOff: 'Выключены. Этот телефон не сообщит о новых бронях.',
+    notifEnable: 'Включить уведомления',
+    notifDisable: 'Выключить',
+    notifTest: 'Проверить',
+    notifTestSent: 'Отправлено. Уведомление должно прийти через несколько секунд.',
+    notifIos: 'Уведомления работают, только если приложение добавлено на главный экран и открыто оттуда.',
+    notifNo: 'Этот браузер не поддерживает уведомления.',
+    notifDenied: 'Уведомления заблокированы. Включите их в настройках телефона для этого приложения.',
+    notifAsk: 'Включить уведомления?',
+    notifAskText: 'Телефон сообщит, когда кто-то забронирует на сайте или отменит бронь.',
+    later: 'Позже',
+    peopleTitle: 'Сотрудники',
+    active: 'подключён',
+    invited: function (until) { return 'ждёт подключения, код действует до ' + until; },
+    pushOn: 'уведомления включены', pushOff: 'уведомления выключены',
+    remove: 'Удалить',
+    removeQ: function (n) { return 'Удалить: ' + n + '?'; },
+    removeText: 'Телефон этого сотрудника перестанет показывать брони. Позже можно пригласить заново.',
+    removed: 'Удалено.',
+    restSwitch: 'Ресторан',
+    inviteRests: 'Рестораны',
+    pickRest: 'Отметьте хотя бы один ресторан.',
+    restGone: 'Доступа к этому ресторану у вас больше нет. Показан другой.',
+    inviteTitle: 'Пригласить сотрудника',
+    inviteName: 'Имя',
+    inviteRole: 'Права',
+    roleStaff: 'Сотрудник',
+    roleManager: 'Руководитель (может приглашать)',
+    inviteBtn: 'Создать код',
+    inviteCode: 'Код доступа',
+    inviteUntil: function (u) { return 'Действует до ' + u + ', для одного телефона.'; },
+    inviteShare: 'Отправить код',
+    inviteCopied: 'Скопировано.',
+    inviteText: function (code) {
+      return 'Luka: брони. Откройте на телефоне ' + location.origin + location.pathname +
+        ' и делайте, что покажет экран. В конце введите код ' + code + '.';
+    },
+    logout: 'Выйти на этом телефоне',
+    logoutQ: 'Выйти на этом телефоне?',
+    logoutText: 'Чтобы войти снова, понадобится новый код от руководителя.',
+    logoutYes: 'Выйти',
+    managerOnly: 'Это может только руководитель.',
+    prevDay: 'Предыдущий день', nextDay: 'Следующий день',
+    calTitle: 'Выберите дату',
+    prevMonth: 'Предыдущий месяц', nextMonth: 'Следующий месяц',
+    calClosed: 'Серые дни: ресторан закрыт.',
+    months: ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'],
+    monthsGen: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
+    monthsShort: ['янв.', 'февр.', 'март', 'апр.', 'май', 'июнь', 'июль', 'авг.', 'сент.', 'окт.', 'нояб.', 'дек.'],
+    wd: ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'],
+    wdShort: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
+    dateFmt: function (w, y, m, d) { return w + ', ' + d + ' ' + m + (y ? ' ' + y + ' г.' : ''); },
+    calYear: function (y, month) { return month + ' ' + y; },
+    minShort: function (n) { return n + ' мин.'; },
+    searchPh: 'Поиск по имени или телефону',
+    searchLabel: 'Поиск',
+    searchNone: 'Ничего не найдено.',
+    searchMore: 'Показано 30 броней. Уточните поиск.',
+    arrived: 'Пришли', noShow: 'Не пришли', unmark: 'Снять отметку',
+    tagArrived: 'пришли', tagNoShow: 'не пришли',
+    marks: function (a, n) { return [a ? 'пришли ' + a : '', n ? 'не пришли ' + n : ''].filter(Boolean).join(' · '); },
+    future: 'Приход можно отмечать только в день брони или позже.',
+    edit: 'Изменить',
+    editTitle: 'Изменить бронь',
+    saveEdit: 'Сохранить изменения',
+    editBack: 'Назад без изменений',
+    editSaved: 'Изменения сохранены.',
+    editNone: 'Ничего не изменено.',
+    editCancelled: 'Эта бронь отменена, изменить её уже нельзя.',
+    tooSoon: 'Это время уже прошло. Выберите другое.',
+    tooFar: 'Так далеко вперёд бронь пока не принимается.',
+    notes: 'Заметки (необязательно)',
+    notesPh: 'Напр., аллергия на орехи',
+    noteChips: [['Аллергия', 'Аллергия: '], ['Детский стул', 'Детский стул'], ['День рождения', 'День рождения'], ['Терраса', 'Терраса']],
+    lang: 'Язык напоминания',
+    langHelp: 'Выбирается по номеру телефона. Можно изменить.',
+    langNames: { es: 'Испанский', en: 'Английский', fr: 'Французский', nl: 'Нидерландский', de: 'Немецкий' },
+    closeOpen: 'Закрыть день или часы',
+    closeTitle: 'Не принимать брони',
+    closeWhole: 'Весь день', closeHours: 'Определённые часы',
+    closeFrom: 'С', closeTo: 'До', closeToEnd: 'конца дня',
+    closeReason: 'Причина (необязательно)', closeReasonPh: 'Напр., закрытое мероприятие',
+    closeBtn: 'Закрыть',
+    closeHasQ: function (n) { return 'В это время уже есть ' + n + ' ' + pluralRu(n, 'бронь', 'брони', 'броней') + '.'; },
+    closeHasText: 'Они сохранятся. Новые брони на это время приниматься не будут.',
+    closeYes: 'Всё равно закрыть',
+    closedOk: 'Закрыто. Новые брони на это время приниматься не будут.',
+    closePast: 'Прошедший день закрыть нельзя.',
+    closeBadTo: 'Конец должен быть позже начала.',
+    closeLong: 'Причина слишком длинная (максимум 80 знаков).',
+    bandWhole: 'Закрыто весь день',
+    bandHours: function (f, t) { return 'Закрыто ' + (t ? f + '–' + t : 'с ' + f); },
+    bandBy: function (n) { return 'Внесено: ' + n; },
+    weekdayClosed: 'В этот день недели ресторан закрыт.',
+    reopen: 'Отменить закрытие',
+    reopenQ: 'Отменить закрытие?',
+    reopenText: 'Брони на это время снова будут приниматься.',
+    reopened: 'Закрытие отменено. Брони снова принимаются.',
+    legendFree: 'Свободны', legendRes: 'Забронированы', legendSeat: 'Заняты',
+    table: 'Стол', tableChange: 'Изменить', tableDone: 'Готово',
+    seatsN: function (n) { return n + ' ' + pluralRu(n, 'место', 'места', 'мест'); },
+    tableFree: 'Свободен',
+    tableNone: 'На это время свободного стола для такой компании нет. Выберите столы сами.',
+    tableManual: 'Приложение само объединяет до 6 столов, стоящих рядом. Для этой компании этого мало: отметьте столы сами.',
+    tablePickHelp: 'Отметьте один или несколько столов. Места объединённых столов суммируются.',
+    tableNeed: 'Выберите стол.',
+    tableSmall: function (n) { return 'В отмеченных столах только ' + n + ' ' + pluralRu(n, 'место', 'места', 'мест') + '.'; },
+    tableTaken: function (t, n, time) { return 'Стол ' + t + ' уже занят' + (n ? ': ' + n + (time ? ', ' + time : '') : '') + '. Выберите другой.'; },
+    tableClosed: 'Терраса закрыта',
+    seat: 'Сели', left: 'Ушли', move: 'Пересадить', stillSeated: 'Ещё сидят',
+    moveTitle: function (n) { return 'Пересадить: ' + n; },
+    moveNow: function (t) { return 'Сейчас: ' + t; },
+    moved: 'Пересажено.',
+    seatedSince: function (t) { return 'Сидят с ' + t; },
+    nextRes: 'Забронирован',
+    walkin: 'Посадить без брони',
+    walkinName: 'Имя (необязательно)',
+    walkinBtn: 'Посадить',
+    walkinDone: function (t) { return 'Посажены за ' + t + '.'; },
+    joinTables: 'Объединить столы',
+    daySeats: 'Мест за столами на этот день',
+    daySeatsReset: 'Как обычно',
+    tagWaiting: 'ждёт', tagLeft: 'ушли',
+    noName: 'Без брони',
+    queueTitle: 'Ждут места',
+    queueAdd: 'Записать ожидающего',
+    queueName: 'Имя',
+    queuePhone: 'Телефон (необязательно)',
+    queueBtn: 'Записать',
+    queueAdded: 'Записано в список ожидания.',
+    queueSince: function (t) { return 'ждут с ' + t; },
+    queueFits: function (t) { return 'Свободен стол ' + t; },
+    queueSeat: 'Посадить',
+    queueRemove: 'Вычеркнуть',
+    queueRemoved: 'Вычеркнуто из списка.',
+    queueFreed: function (t, n) { return 'Стол ' + t + ' свободен. Подходит ожидающим: ' + n + '.'; },
+    queueNone: 'Никто не ждёт.',
+    comingTitle: 'Ещё придут сегодня',
+    comingNone: 'Сегодня больше броней нет.',
+    terraceOpen: 'Терраса открыта',
+    terraceClosed: 'Терраса на этот день закрыта. Новых броней на террасе не будет.',
+    terraceClose: 'Закрыть',
+    hallName: function (h) { return h.id === 'T' ? 'Терраса' : h.name.replace(/^Salė/, 'Зал'); },
+    terraceReopen: 'Открыть',
+    terraceLeft: function (n) { return 'На террасе ещё ' + n + ' ' + pluralRu(n, 'бронь', 'брони', 'броней') + '. Перенесите ' + pluralRu(n, 'её', 'их', 'их') + ' внутрь.'; },
+    rain: function (p, t) { return 'Вероятность дождя до ' + p + ' %, около ' + t + '.'; },
+    wind: function (v, t) { return 'Ветер до ' + v + ' км/ч, около ' + t + '.'; },
+    sitTitle: 'Сколько времени стол держится за бронью',
+    sitNow: function (m) { return 'Сейчас стол держится за одной бронью ' + m + ' мин.'; },
+    sitFew: function (n) { return 'Набрано ' + n + ' ' + pluralRu(n, 'визит', 'визита', 'визитов') + '. Предложение появится примерно через месяц, когда будет не менее 30 визитов.'; },
+    sitHave: function (n, d, m) { return 'За ' + d + ' дн. ' + n + ' ' + pluralRu(n, 'визит', 'визита', 'визитов') + '. Гости сидят в среднем ' + m + ' мин.'; },
+    sitGroup: function (f, t) { return t ? (f === t ? f + ' чел.' : f + '–' + t + ' чел.') : f + ' и более чел.'; },
+    sitSuggest: function (m) { return 'Предлагается держать ' + m + ' мин.'; },
+    sitUse: 'Принять предложение',
+    sitPick: 'Время за столом, мин.',
+    sitSave: 'Сохранить',
+    sitSaved: 'Время за столом изменено.',
+    tablePick: 'Выбрать стол',
+    listTitle: 'Брони',
+    noFreeNow: 'Свободных столов сейчас нет.',
+    tableUntil: function (t) { return 'до ' + t; },
+    tableApart: 'Отмеченные столы стоят не рядом.'
+  };
+
+  var DICTS = { lt: LT, es: ES, ru: RU };
+  var LANG_STORE = 'luka-lang';
+  function readLang() {
+    var l = null;
+    try { l = localStorage.getItem(LANG_STORE); } catch (err) { console.warn('lang read: ' + err); }
+    return Object.prototype.hasOwnProperty.call(DICTS, l) ? l : 'lt';
+  }
+  var curLang = readLang();
+  var T = DICTS[curLang];
+  // Shown on the switch itself, each in its own language.
+  var LANG_BUTTONS = [['lt', 'Lietuvių'], ['es', 'Español'], ['ru', 'Русский']];
+  // </dictionaries>
 
   var LANGS = ['es', 'en', 'fr', 'nl', 'de'];
   var MANAGER = 'vadovas';
   var HOLDS = ['patvirtinta', 'atvyko'];
-
-  var WD = ['sekmadienis', 'pirmadienis', 'antradienis', 'trečiadienis', 'ketvirtadienis', 'penktadienis', 'šeštadienis'];
-  var WD_SHORT = ['Sk', 'Pr', 'An', 'Tr', 'Kt', 'Pn', 'Št'];
 
   var ICONS = {
     list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>',
@@ -327,31 +892,24 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function plural(n, one, few, many) {
-    var t = n % 10, h = n % 100;
-    if (t === 1 && h !== 11) return one;
-    if (t >= 2 && t <= 9 && (h < 10 || h >= 20)) return few;
-    return many;
-  }
   function addDays(date, n) {
     var d = new Date(date + 'T12:00:00Z');
     d.setUTCDate(d.getUTCDate() + n);
     return d.toISOString().slice(0, 10);
   }
   function weekday(date) { return new Date(date + 'T12:00:00Z').getUTCDay(); }
-  // 'Penktadienis, lapkričio 28 d.' (+ ' 2027 m.' when it is not this year)
+  // 'Penktadienis, lapkričio 28 d.' / 'Viernes, 28 de noviembre' / 'Пятница, 28 ноября' (+ the year when it is not this year)
   function dateLong(date) {
-    var w = WD[weekday(date)];
+    var w = T.wd[weekday(date)];
     var y = date.slice(0, 4);
-    return w.charAt(0).toUpperCase() + w.slice(1) + ', ' +
-      (state.start && y !== state.start.today.slice(0, 4) ? y + ' m. ' : '') +
-      T.monthsGen[Number(date.slice(5, 7)) - 1] + ' ' + Number(date.slice(8)) + ' d.';
+    return T.dateFmt(w.charAt(0).toUpperCase() + w.slice(1), state.start && y !== state.start.today.slice(0, 4) ? y : '',
+      T.monthsGen[Number(date.slice(5, 7)) - 1], Number(date.slice(8)));
   }
   function dateChip(date) {
     var today = state.start.today;
     if (date === today) return T.today;
     if (date === addDays(today, 1)) return T.tomorrow;
-    return WD_SHORT[weekday(date)] + ', ' + T.monthsShort[Number(date.slice(5, 7)) - 1] + ' ' + Number(date.slice(8));
+    return T.wdShort[weekday(date)] + ', ' + T.monthsShort[Number(date.slice(5, 7)) - 1] + ' ' + Number(date.slice(8));
   }
   function holds(r) { return HOLDS.indexOf(r.status) !== -1; }
   // Halls and tables of this restaurant, or null when it has no floor plan.
@@ -367,27 +925,48 @@
   function dayClosed(date) {
     return state.start.closedWeekdays.indexOf(weekday(date)) !== -1 || state.start.closedDays.indexOf(date) !== -1;
   }
-  // Same rules as the Google side (logika.js): the reminder language follows the country code.
-  function normalizePhone(raw) {
-    var s = String(raw || '').trim();
-    var digits = s.replace(/\D/g, '');
-    if (s.charAt(0) !== '+' && digits.indexOf('00') === 0) digits = digits.slice(2);
-    else if (s.charAt(0) !== '+' && digits.length === 9) digits = '34' + digits;
-    return digits.length < 10 || digits.length > 15 ? null : '+' + digits;
+  // The country next to the phone field, for a number typed without "+". Same codes as
+  // PHONE_COUNTRIES in logika.js, where the number is checked.
+  var COUNTRIES = [['34', 'ES'], ['44', 'GB'], ['49', 'DE'], ['31', 'NL'], ['32', 'BE'], ['33', 'FR'], ['353', 'IE'],
+    ['39', 'IT'], ['351', 'PT'], ['41', 'CH'], ['43', 'AT'], ['46', 'SE'], ['47', 'NO'], ['45', 'DK'], ['358', 'FI'],
+    ['48', 'PL'], ['370', 'LT'], ['380', 'UA'], ['7', 'RU'], ['1', 'US']];
+  // The longest code from the list at the start of the digits, or ''.
+  function phoneCode(digits) {
+    for (var n = 3; n >= 1; n--) {
+      for (var i = 0; i < COUNTRIES.length; i++) if (COUNTRIES[i][0] === digits.slice(0, n)) return COUNTRIES[i][0];
+    }
+    return '';
+  }
+  // The country code inside a number typed with "+" or "00" ('' when not in the list), or null without one.
+  function typedCode(raw) {
+    var s = String(raw || '').trim(), digits = s.replace(/\D/g, '');
+    if (s.charAt(0) === '+') return phoneCode(digits);
+    return digits.indexOf('00') === 0 ? phoneCode(digits.slice(2)) : null;
+  }
+  function ccSelect(cc, attrs) {
+    return '<select name="cc" aria-label="' + esc(T.country) + '"' + (attrs || '') + '>' + COUNTRIES.map(function (c) {
+      return '<option value="' + c[0] + '"' + (c[0] === cc ? ' selected' : '') + '>' + c[1] + ' +' + c[0] + '</option>';
+    }).join('') + '</select>';
+  }
+  // "+44…" typed: the country next to the number follows it. Returns the country picked.
+  function syncCc(input) {
+    var sel = input.parentNode.querySelector('select[name=cc]');
+    var code = typedCode(input.value);
+    if (code && sel && sel.value !== code) sel.value = code;
+    return sel ? sel.value : '34';
   }
   // Phones are stored without spaces (+34600111201); show them in groups of three.
   function showPhone(p) {
-    var m = /^\+(34|33|31|32|49|43|41|44|39|351|353|370|1)(\d{6,})$/.exec(String(p || ''));
-    return m ? '+' + m[1] + ' ' + m[2].replace(/(\d{3})(?=\d{2})/g, '$1 ') : String(p || '');
+    var s = String(p || ''), code = /^\+\d{8,15}$/.test(s) ? phoneCode(s.slice(1)) : '';
+    return code ? '+' + code + ' ' + s.slice(code.length + 1).replace(/(\d{3})(?=\d{2})/g, '$1 ') : s;
   }
-  function guessLang(phone) {
-    var p = normalizePhone(phone);
-    if (!p) return '';
-    if (/^\+34/.test(p)) return 'es';
-    if (/^\+33/.test(p)) return 'fr';
-    if (/^\+(31|32)/.test(p)) return 'nl';
-    if (/^\+(49|43|41)/.test(p)) return 'de';
-    return 'en';
+  // Same rule as guessLang in logika.js: the reminder language follows the number's country.
+  function guessLang(phone, cc) {
+    if (String(phone || '').replace(/\D/g, '').length < 8) return '';
+    var code = typedCode(phone);
+    if (code === null) code = cc || '34';
+    return code === '34' ? 'es' : code === '33' ? 'fr' : code === '31' || code === '32' ? 'nl' :
+      code === '49' || code === '43' || code === '41' ? 'de' : 'en';
   }
   function isIos() {
     return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -443,12 +1022,18 @@
     toastTimer = setTimeout(function () { el.hidden = true; }, 3200);
   }
 
+  // The server may wait up to 20 s for its lock; after this long the app stops waiting.
+  var CALL_WAIT = 30000;
   function call(op, data) {
     var body = Object.assign({ op: op, k: state.key }, state.rest ? { r: state.rest } : {}, data || {});
-    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+    var stop = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = stop ? setTimeout(function () { stop.abort(); }, CALL_WAIT) : null;
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body),
+      signal: stop ? stop.signal : undefined })
       .then(function (r) { return r.json(); })
       .catch(function () { return { ok: false, reason: 'network' }; })
       .then(function (res) {
+        clearTimeout(timer);
         if (!res.ok && res.reason === 'auth' && op !== 'join') {
           forget();
           renderJoin();
@@ -461,6 +1046,25 @@
         }
         return res;
       });
+  }
+
+  // A booking, walk-in or queue entry sent again after a lost answer carries the same request id,
+  // so the server saves it once. Changed details make a new request.
+  var pending = {};
+  function newReqId() {
+    var b = new Uint8Array(12);
+    crypto.getRandomValues(b);
+    return Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+  }
+  function sendOnce(op, data) {
+    var key = JSON.stringify([state.rest, data]);
+    var p = pending[op];
+    if (!p || p.key !== key) p = pending[op] = { key: key, id: newReqId() };
+    return call(op, Object.assign({ reqId: p.id }, data)).then(function (res) {
+      if (res.reason === 'network') res.lost = true;
+      else if (pending[op] === p) delete pending[op];
+      return res;
+    });
   }
 
   function setRest(id) {
@@ -493,6 +1097,26 @@
         return c.put(SW_CONFIG, new Response(JSON.stringify(next), { headers: { 'Content-Type': 'application/json' } }));
       });
     });
+  }
+
+  // The language switch: three buttons, each named in its own language. Shown before login and in settings.
+  function langSwitch() {
+    return '<div class="chips lang-switch" role="group" aria-label="' + esc(T.appLang) + '" style="justify-content:center;flex-wrap:wrap">' +
+      LANG_BUTTONS.map(function (b) {
+        return '<button type="button" class="chip" data-act="lang" data-l="' + b[0] + '" lang="' + b[0] + '" aria-pressed="' + (b[0] === curLang) + '">' + esc(b[1]) + '</button>';
+      }).join('') + '</div>';
+  }
+  function setLang(l) {
+    if (!DICTS.hasOwnProperty(l) || l === curLang) return;
+    curLang = l;
+    T = DICTS[l];
+    try { localStorage.setItem(LANG_STORE, l); } catch (err) { console.warn('lang save: ' + err); }
+    document.documentElement.lang = l;
+    saveSwConfig({ lang: l });
+    closeSheet();
+    clearTimeout(toastTimer);
+    document.getElementById('toast').hidden = true;
+    render();
   }
 
   function sheet(html) {
@@ -532,7 +1156,7 @@
     var kind = browserKind();
     var setup = kind !== 'other' && !standalone() && state.showSetup;
     var html = '<div class="join">' +
-      '<img class="logo" src="ikonos/ikona-192.png" alt="">' +
+      '<img class="logo" src="ikonos/ikona-192.png" alt="">' + langSwitch() +
       '<h1>' + esc(T.joinTitle) + '</h1>';
     if (setup) {
       var g = setupGuide(kind);
@@ -597,7 +1221,7 @@
       '<div class="head"><header class="top">' + restSwitch() + '<div class="top-text"><h1>' + esc(title) + '</h1>' + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '</div>' +
       (tools || '') + '</header>' + (under || '') + '</div>' +
       '<main class="content">' + body + '</main></div>' +
-      '<nav class="tabbar" aria-label="Skiltys"><div class="tabbar-in">' + tabs.map(function (t) {
+      '<nav class="tabbar" aria-label="' + esc(T.tabsLabel) + '"><div class="tabbar-in">' + tabs.map(function (t) {
         var badge = t === 'remind' && unsent ? '<span class="badge">' + unsent + '</span>' : '';
         return '<button class="tab" data-tab="' + t + '"' + (state.tab === t ? ' aria-current="page"' : '') + '>' +
           '<span class="dot">' + ICONS[t] + badge + '</span>' + esc(T.tabs[t]) + '</button>';
@@ -617,6 +1241,9 @@
 
   function errorBox(text) {
     return '<div class="error">' + esc(text) + '</div><button class="btn block" data-act="retry">' + esc(T.retry) + '</button>';
+  }
+  function staleNote() {
+    return state.stale ? '<p class="stale" role="status">' + esc(T.stale) + '</p>' : '';
   }
 
   // ---------- date picker and calendar ----------
@@ -656,9 +1283,9 @@
     var canNext = shiftMonth(c.month, 1) <= b.max.slice(0, 7);
     var html = '<div class="cal-head">' +
       '<button class="icon-btn" type="button" data-act="cal-month" data-n="-1"' + x + ' aria-label="' + esc(T.prevMonth) + '"' + (canPrev ? '' : ' disabled') + '>' + ICONS.left + '</button>' +
-      '<h2>' + y + ' m. ' + esc(T.months[m - 1]) + '</h2>' +
+      '<h2>' + esc(T.calYear(y, T.months[m - 1])) + '</h2>' +
       '<button class="icon-btn" type="button" data-act="cal-month" data-n="1"' + x + ' aria-label="' + esc(T.nextMonth) + '"' + (canNext ? '' : ' disabled') + '>' + ICONS.right + '</button></div>' +
-      '<div class="cal-grid">' + ['Pr', 'An', 'Tr', 'Kt', 'Pn', 'Št', 'Sk'].map(function (w) { return '<div class="cal-wd">' + w + '</div>'; }).join('');
+      '<div class="cal-grid">' + [1, 2, 3, 4, 5, 6, 0].map(function (i) { return '<div class="cal-wd">' + esc(T.wdShort[i]) + '</div>'; }).join('');
     for (var i = 0; i < lead; i++) html += '<div></div>';
     for (var d = 1; d <= days; d++) {
       var date = c.month + '-' + (d < 10 ? '0' : '') + d;
@@ -706,7 +1333,7 @@
       var ok = d >= lim.min && d <= lim.max;
       out += '<button class="wd' + (dayClosed(d) ? ' closed' : '') + (d === state.start.today ? ' today' : '') + '" data-act="pick-day" data-date="' + d + '"' +
         ' aria-pressed="' + (d === sel) + '" aria-label="' + esc(dateLong(d)) + '"' + (ok ? '' : ' disabled') + '>' +
-        '<small>' + WD_SHORT[weekday(d)] + '</small><b>' + Number(d.slice(8)) + '</b></button>';
+        '<small>' + T.wdShort[weekday(d)] + '</small><b>' + Number(d.slice(8)) + '</b></button>';
     }
     return out + '</div>';
   }
@@ -729,7 +1356,7 @@
     var body = '';
     if (state.error) return body + errorBox(state.error);
     if (!d) return body + '<div class="empty">' + esc(T.loading) + '</div>';
-    body += closureBands(d);
+    body += staleNote() + closureBands(d);
     var live = d.items.filter(function (r) { return r.status !== 'atšaukta' && r.status !== 'laukia'; });
     // Someone crossed off the waiting list never had a booking: they are not shown as cancelled.
     var gone = d.items.filter(function (r) { return r.status === 'atšaukta' && !(r.source === WALKIN && !(r.tables || []).length); });
@@ -822,10 +1449,13 @@
     var same = state.day && state.day.date === date && !state.error;
     state.date = date;
     state.error = '';
+    if (!same) state.stale = false;
     if (dayView() && !same) render();
     return call('day', { date: date }).then(function (res) {
       if (!state.key || seq !== daySeq) return;
-      if (res.ok) state.day = res;
+      if (res.ok) { state.day = res; state.stale = false; }
+      // A refresh that fails keeps the list on screen, with a note that it may be out of date.
+      else if (same) state.stale = true;
       else state.error = res.reason === 'network' ? T.network : T.error;
       if (state.date === date && dayView()) render();
     });
@@ -878,6 +1508,8 @@
         else btn.disabled = false;
         toast(res.reason === 'future' ? T.future : res.reason === 'already' ? T.already :
           res.reason === 'table_taken' || res.reason === 'table' ? tableFail(res) : res.reason === 'network' ? T.network : T.error);
+        // someone is sitting at their tables: pick other ones
+        if (r && value === 'atvyko' && !tables && res.reason === 'table_taken' && halls() && dayView()) openPick('seat', r);
       }
       loadDay(state.date);
     });
@@ -1005,7 +1637,7 @@
     tables.forEach(function (t) { grow([t]); });
     return out;
   }
-  // One table with the fewest empty seats; if none fits, 2 to 4 tables next to each other.
+  // One table with the fewest empty seats; if none fits, 2 to 6 tables next to each other (as the server).
   function bestTables(free, people, day) {
     var best = null;
     var consider = function (group) {
@@ -1018,7 +1650,7 @@
       if (better) best = { tables: group.map(function (t) { return t.id; }), score: score };
     };
     free.forEach(function (t) { consider([t]); });
-    if (!best) groupsOf(free, 4).forEach(consider);
+    if (!best) groupsOf(free, 6).forEach(consider);
     return best ? best.tables : null;
   }
   // For someone sitting down now: tables free for the whole table time first, then any table free right now.
@@ -1050,7 +1682,7 @@
     var b = mode === 'form' ? cur() : null;
     var p = { mode: mode, id: r ? r.id : '', people: r ? Number(r.people) : b ? b.people : 2, name: r ? r.name : '', tables: [] };
     if (b) p.tables = (b.tables || []).slice();
-    else if (mode === 'move') p.tables = (r.tables || []).slice();
+    else if (mode === 'move') p.from = (r.tables || []).slice(); // the new tables are picked from nothing: a tap replaces, not adds
     else if (tableId) p.tables = [tableId];
     else if (mode === 'seat') p.tables = seatNow(d, p.id, p.people) || [];
     state.pick = p;
@@ -1082,7 +1714,7 @@
       html += stepper('pick', T.people(p.people), p.people, 1, state.start.maxPhoneGroup || 20) +
         '<label class="field"><span>' + esc(T.walkinName) + '</span><input type="text" data-in="pick-name" maxlength="40" autocomplete="off" value="' + esc(p.name) + '"></label>';
     } else {
-      html += '<p class="muted t-seats">' + esc(T.people(p.people)) + '</p>';
+      html += '<p class="muted t-seats">' + esc(T.people(p.people) + (p.from && p.from.length ? ' · ' + T.moveNow(p.from.join(' + ')) : '')) + '</p>';
     }
     var any = false;
     var list = '';
@@ -1090,7 +1722,7 @@
       var ts = h.tables.filter(function (t) { return c.ids.indexOf(t.id) !== -1 || p.tables.indexOf(t.id) !== -1; });
       if (!ts.length) return;
       any = true;
-      list += '<div class="section-title">' + esc(h.name) + '</div><div class="pick">' + ts.map(function (t) {
+      list += '<div class="section-title">' + esc(T.hallName(h)) + '</div><div class="pick">' + ts.map(function (t) {
         var until = c.now >= 0 ? nextClaim(state.day, t.id, c.now, p.id) : '';
         return '<button type="button" class="chip pick-t" data-act="pick-t" data-t="' + esc(t.id) + '" aria-pressed="' + (p.tables.indexOf(t.id) !== -1) + '">' +
           '<b>' + esc(t.id) + '</b><small>' + esc(T.seatsN(seatsOf(t, c.day))) + '</small>' + (until ? '<small class="until">' + esc(T.tableUntil(until)) + '</small>' : '') + '</button>';
@@ -1153,7 +1785,7 @@
     closeSheet();
     render();
     toast(T.walkinDone(tables.join(' + ')));
-    call('walkin', { people: people, name: name, tables: tables }).then(function (res) {
+    sendOnce('walkin', { people: people, name: name, tables: tables }).then(function (res) {
       if (!res.ok) {
         d.items = d.items.filter(function (x) { return x !== tmp; });
         if (dayView()) render();
@@ -1186,7 +1818,7 @@
 
   function openQueue() {
     var p = state.pick;
-    state.queueForm = { people: p ? p.people : 2, name: p ? p.name : '', phone: '', error: '' };
+    state.queueForm = { people: p ? p.people : 2, name: p ? p.name : '', phone: '', cc: '34', error: '' };
     state.pick = null;
     if (document.querySelector('.backdrop')) resheet(queueHtml()); else sheet(queueHtml());
   }
@@ -1196,7 +1828,8 @@
     return '<h2>' + esc(T.queueAdd) + '</h2><form data-form="queue" novalidate>' +
       stepper('q', T.people(q.people), q.people, 1, state.start.maxPhoneGroup || 20) +
       '<label class="field"><span>' + esc(T.queueName) + '</span><input type="text" name="name" data-in="q-name" maxlength="40" autocomplete="off" value="' + esc(q.name) + '"></label>' +
-      '<label class="field"><span>' + esc(T.queuePhone) + '</span><input type="tel" name="phone" data-in="q-phone" autocomplete="off" placeholder="' + esc(T.phonePh) + '" value="' + esc(q.phone) + '"></label>' +
+      '<div class="field phone-field"><span class="field-label">' + esc(T.queuePhone) + '</span><div class="phone-row">' + ccSelect(q.cc, ' data-in="q-cc"') +
+      '<input type="tel" name="phone" data-in="q-phone" aria-label="' + esc(T.queuePhone) + '" autocomplete="off" placeholder="' + esc(T.phonePh) + '" value="' + esc(q.phone) + '"></div></div>' +
       (q.error ? '<div class="error">' + esc(q.error) + '</div>' : '') +
       '<div class="row"><button type="button" class="btn" data-act="close">' + esc(T.back) + '</button>' +
       '<button type="submit" class="btn primary">' + esc(T.queueBtn) + '</button></div></form>';
@@ -1215,7 +1848,7 @@
     closeSheet();
     render();
     toast(T.queueAdded);
-    call('queue', { people: q.people, name: name, phone: q.phone.trim() }).then(function (res) {
+    sendOnce('queue', { people: q.people, name: name, phone: q.phone.trim(), cc: q.cc }).then(function (res) {
       if (!res.ok) {
         d.items = d.items.filter(function (x) { return x !== tmp; });
         if (dayView()) render();
@@ -1400,11 +2033,12 @@
     var d = state.day && state.day.date === state.date ? state.day : null;
     var h = hallNow();
     var body = '<div class="halls" role="tablist">' + halls().map(function (x) {
-      return '<button class="hall' + (x.id === h.id ? ' on' : '') + '" role="tab" data-act="hall" data-h="' + esc(x.id) + '" aria-selected="' + (x.id === h.id) + '">' + esc(x.name) + '</button>';
+      return '<button class="hall' + (x.id === h.id ? ' on' : '') + '" role="tab" data-act="hall" data-h="' + esc(x.id) + '" aria-selected="' + (x.id === h.id) + '">' + esc(T.hallName(x)) + '</button>';
     }).join('') + '</div>';
     if (state.error) body += errorBox(state.error);
     else if (!d) body += '<div class="empty">' + esc(T.loading) + '</div>';
     else {
+      body += staleNote();
       var today = d.date === state.start.today;
       if (h.id === TERRACE && d.date >= state.start.today) loadWeather();
       var main = closureBands(d) + (h.id === TERRACE && d.date >= state.start.today ? terraceHtml(d) : '') + planHtml(h, tableStates(d)) +
@@ -1668,7 +2302,7 @@
     var dates = state.start.dates;
     var first = dates.filter(function (d) { return d >= (date || state.start.today); })[0] || dates[0] || state.start.today;
     state.book = { date: first, people: 0, bigPeople: false, time: '', times: null, loadingTimes: false,
-      name: '', phone: '', consent: false, notes: '', lang: '', langManual: false, error: '', tables: [], tablesPicked: false };
+      name: '', phone: '', cc: '34', consent: false, notes: '', lang: '', langManual: false, error: '', tables: [], tablesPicked: false };
   }
 
   function startEdit(id) {
@@ -1677,7 +2311,7 @@
     var n = Number(r.people);
     state.edit = { id: r.id, origDate: r.date, title: r.name + ' · ' + dateChip(r.date) + ' ' + r.time,
       date: r.date, people: n, bigPeople: n > 7, time: r.time, times: null, loadingTimes: false,
-      name: r.name, phone: r.phone, consent: r.consent === true, notes: r.notes || '', lang: r.lang || '', langManual: true, error: '',
+      name: r.name, phone: r.phone, cc: typedCode(r.phone) || '34', consent: r.consent === true, notes: r.notes || '', lang: r.lang || '', langManual: true, error: '',
       tables: (r.tables || []).slice(), tablesPicked: true };
     loadTimes();
     window.scrollTo(0, 0);
@@ -1714,7 +2348,8 @@
     body += formTablesHtml(b);
     body += '<form data-form="book" novalidate>' +
       '<label class="field"><span>' + esc(T.name) + '</span><input type="text" name="name" autocomplete="off" maxlength="60" value="' + esc(b.name) + '"></label>' +
-      '<label class="field"><span>' + esc(T.phone) + '</span><input type="tel" name="phone" autocomplete="off" placeholder="' + esc(T.phonePh) + '" value="' + esc(b.phone) + '"></label>' +
+      '<div class="field phone-field"><span class="field-label">' + esc(T.phone) + '</span><div class="phone-row">' + ccSelect(b.cc) +
+      '<input type="tel" name="phone" aria-label="' + esc(T.phone) + '" autocomplete="off" placeholder="' + esc(T.phonePh) + '" value="' + esc(b.phone) + '"></div></div>' +
       '<label class="field"><span>' + esc(T.notes) + '</span><textarea name="notes" rows="2" maxlength="300" placeholder="' + esc(T.notesPh) + '">' + esc(b.notes) + '</textarea></label>' +
       '<div class="chips note-chips">' + T.noteChips.map(function (c) {
         return '<button type="button" class="chip small" data-act="note-add" data-text="' + esc(c[1]) + '">+ ' + esc(c[0]) + '</button>';
@@ -1744,7 +2379,7 @@
     if (!halls() || !b.time || !b.slotTables || !b.slotTables[b.time]) return '';
     var seats = seatSum(b.tables, b.slotDay);
     return '<div class="section-title">' + esc(T.table) + '</div><div class="card f-tables"><div class="f-t-text">' +
-      (b.tables.length ? '<b>' + esc(b.tables.join(' + ')) + '</b><span class="muted"> · ' + esc(T.seatsN(seats)) + '</span>' : '<span class="muted">' + esc(T.tableNone) + '</span>') +
+      (b.tables.length ? '<b>' + esc(b.tables.join(' + ')) + '</b><span class="muted"> · ' + esc(T.seatsN(seats)) + '</span>' : '<span class="muted">' + esc(T.tableManual) + '</span>') +
       (b.tables.length && seats < b.people ? '<p class="hint warn">' + esc(T.tableSmall(seats)) + '</p>' : '') + '</div>' +
       '<button type="button" class="btn small" data-act="f-tables">' + esc(b.tables.length ? T.tableChange : T.tablePick) + '</button></div>';
   }
@@ -1755,6 +2390,7 @@
     if (!f || !b) return;
     b.name = f.name.value;
     b.phone = f.phone.value;
+    b.cc = f.cc.value;
     b.notes = f.notes.value;
     b.consent = f.consent.checked;
   }
@@ -1801,7 +2437,7 @@
       res.reason === 'too_soon' ? T.tooSoon :
       res.reason === 'too_far' ? T.tooFar :
       res.reason === 'already' ? T.editCancelled :
-      res.reason === 'network' ? T.network :
+      res.reason === 'network' ? (res.lost ? T.lost : T.network) :
       res.field === 'name' ? T.badName :
       res.field === 'phone' ? T.badPhone :
       res.reason === 'invalid' ? T.badField : T.error;
@@ -1812,11 +2448,11 @@
     var b = cur();
     b.error = '';
     form.querySelector('button[type=submit]').disabled = true;
-    var data = { date: b.date, time: b.time, people: b.people, name: b.name.trim(), phone: b.phone.trim(), consent: b.consent,
+    var data = { date: b.date, time: b.time, people: b.people, name: b.name.trim(), phone: b.phone.trim(), cc: b.cc, consent: b.consent,
       notes: b.notes.trim(), lang: b.lang };
     if (b.id) data.id = b.id;
     if (halls() && b.tables && b.tables.length) data.tables = b.tables;
-    call(b.id ? 'update' : 'book', data).then(function (res) {
+    (b.id ? call('update', data) : sendOnce('book', data)).then(function (res) {
       if (cur() !== b) return;
       if (res.ok && b.id) {
         state.edit = null;
@@ -1851,7 +2487,8 @@
     return call('reminders').then(function (res) {
       if (res.ok) state.reminders = res;
       if (state.tab === 'remind') render();
-      else if (state.start && state.key) render(); // badge
+      // Badge. The booking form is drawn again, so what was typed in it is kept first.
+      else if (state.start && state.key) { keepTyped(); render(); }
     });
   }
 
@@ -1898,6 +2535,8 @@
     var me = state.start.me;
     var ps = pushState();
     var body = '<div class="card person"><div class="who"><div class="name">' + esc(me.name) + '</div><div class="meta">' + esc(T.you + ' · ' + T.role[me.role]) + '</div></div></div>';
+    body += '<div class="section-title">' + esc(T.appLang) + '</div><div class="card" style="padding:14px">' + langSwitch() +
+      '<p class="muted hint" style="margin:10px 0 0;text-align:center">' + esc(T.appLangHelp) + '</p></div>';
     body += '<div class="section-title">' + esc(T.notif) + '</div><div class="card" style="padding:14px">';
     if (ps === 'on') {
       body += '<p style="margin-top:0">' + esc(T.notifOn) + '</p><div style="display:flex;gap:8px">' +
@@ -1946,7 +2585,7 @@
     else if (st.suggest == null) out += '<p class="muted">' + esc(T.sitFew(st.count)) + '</p>';
     else {
       out += '<p>' + esc(T.sitHave(st.count, st.days, st.minutes)) + '</p><div class="sit-groups">' + st.groups.map(function (g) {
-        return '<div><span>' + esc(T.sitGroup(g.from, g.to)) + '</span><b>' + (g.minutes != null ? esc(g.minutes + ' min.') : '–') + '</b></div>';
+        return '<div><span>' + esc(T.sitGroup(g.from, g.to)) + '</span><b>' + (g.minutes != null ? esc(T.minShort(g.minutes)) : '–') + '</b></div>';
       }).join('') + '</div><p><b>' + esc(T.sitSuggest(st.suggest)) + '</b></p>' +
         (st.suggest !== m ? '<button class="btn small" data-act="sit-use" data-m="' + st.suggest + '">' + esc(T.sitUse) + '</button>' : '');
     }
@@ -2080,6 +2719,7 @@
         state.installPrompt.prompt();
         state.installPrompt = null;
         break;
+      case 'lang': setLang(el.dataset.l); break;
       case 'retry': state.error = ''; loadDay(state.date); break;
       case 'pick-day': state.open = null; loadDay(el.dataset.date); break;
       case 'hall': state.hall = el.dataset.h; render(); break;
@@ -2188,6 +2828,11 @@
   document.addEventListener('change', function (e) {
     var el = e.target;
     if (el.name === 'from' && el.closest('form[data-form=close]')) { keepClose(); resheet(closeHtml()); }
+    if (el.name === 'cc' && el.closest('form[data-form=book]')) {
+      var b = cur();
+      if (b) { b.cc = el.value; if (!b.langManual) { b.lang = guessLang(el.form.phone.value, b.cc); showLang(b.lang); } }
+    }
+    if (el.dataset.in === 'q-cc' && state.queueForm) state.queueForm.cc = el.value;
   });
 
   var peopleTimer;
@@ -2196,12 +2841,14 @@
     if (el.dataset.act === 'search') return onSearch(el.value);
     if (el.name === 'phone' && el.closest('form[data-form=book]')) {
       var f = cur();
-      if (f && !f.langManual) { f.lang = guessLang(el.value); showLang(f.lang); }
+      var cc = syncCc(el);
+      if (f) f.cc = cc;
+      if (f && !f.langManual) { f.lang = guessLang(el.value, cc); showLang(f.lang); }
       return;
     }
     if (el.dataset.in === 'pick-name' && state.pick) { state.pick.name = el.value; return; }
     if (el.dataset.in === 'q-name' && state.queueForm) { state.queueForm.name = el.value; return; }
-    if (el.dataset.in === 'q-phone' && state.queueForm) { state.queueForm.phone = el.value; return; }
+    if (el.dataset.in === 'q-phone' && state.queueForm) { state.queueForm.phone = el.value; state.queueForm.cc = syncCc(el); return; }
     if (el.dataset.act !== 'b-people-input') return;
     var n = Number(el.value);
     clearTimeout(peopleTimer);
@@ -2288,7 +2935,7 @@
       if (state.tab === 'plan' && !res.layout) state.tab = 'list';
       if (old) {
         newBooking(old.date);
-        ['people', 'bigPeople', 'name', 'phone', 'consent', 'notes', 'lang', 'langManual'].forEach(function (k) { state.book[k] = old[k]; });
+        ['people', 'bigPeople', 'name', 'phone', 'cc', 'consent', 'notes', 'lang', 'langManual'].forEach(function (k) { state.book[k] = old[k]; });
       }
       loadReminders();
       if (state.tab === 'book' && state.book.people) return loadTimes();
@@ -2308,6 +2955,11 @@
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function (err) { console.error('Service worker:', err); });
+    // A new version took over this page (the first install does not count): offer to reload.
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (hadWorker) offerUpdate();
+      hadWorker = true;
+    });
     navigator.serviceWorker.addEventListener('message', function (e) {
       if (!state.start || !e.data) return;
       if (e.data.type === 'open') openFrom(e.data);
@@ -2320,12 +2972,67 @@
     if (!state.key) renderJoin();
   });
 
+  var hadWorker = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
+  function offerUpdate() {
+    if (document.getElementById('update')) return;
+    var bar = document.createElement('div');
+    bar.id = 'update';
+    bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span>' + esc(T.updateReady) + '</span><button class="btn primary" type="button">' + esc(T.updateNow) + '</button>';
+    bar.querySelector('button').addEventListener('click', function () { location.reload(); });
+    document.body.appendChild(bar);
+    document.body.classList.add('has-update');
+  }
+  // The browser looks for a new version when the app is opened; an app left open all day asks every 30 minutes.
+  var lastCheck = Date.now();
+  function checkUpdate() {
+    if (!('serviceWorker' in navigator) || Date.now() - lastCheck < 30 * 60000) return;
+    lastCheck = Date.now();
+    navigator.serviceWorker.getRegistration().then(function (reg) { return reg && reg.update(); })
+      .catch(function (err) { console.error('Service worker update:', err); });
+  }
+
+  // The restaurant's date by this phone's clock.
+  function restDay() {
+    var p = {};
+    new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' })
+      .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    return p.year + '-' + p.month + '-' + p.day;
+  }
+  // Someone is in the middle of something: a window is open, a booking is being edited or typed.
+  function busy() {
+    if (document.querySelector('.backdrop') || state.edit) return true;
+    return state.tab === 'book' && Array.prototype.some.call(app.querySelectorAll('form input[type=text], form input[type=tel], form textarea'),
+      function (x) { return x.value.trim(); });
+  }
+  // After midnight the app starts again on the new day, as if it had just been opened.
+  function newDay() {
+    if (!state.start || state.bootDay === restDay() || busy()) return false;
+    daySeq++;
+    state.start = null;
+    state.day = null;
+    state.book = null;
+    state.stale = false;
+    state.error = '';
+    state.q = '';
+    state.found = null;
+    boot();
+    return true;
+  }
+
   // Fresh list and plan when the phone comes back to the app, and every 20 seconds while open.
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && state.start) { if (dayView()) loadDay(state.date); loadReminders(); }
+    if (document.visibilityState !== 'visible') return;
+    checkUpdate();
+    if (newDay() || !state.start) return;
+    if (dayView()) loadDay(state.date);
+    loadReminders();
   });
   setInterval(function () {
-    if (document.visibilityState === 'visible' && state.start && dayView() && !document.querySelector('.backdrop')) loadDay(state.date);
+    if (document.visibilityState !== 'visible') return;
+    checkUpdate();
+    if (newDay()) return;
+    if (state.start && dayView() && !document.querySelector('.backdrop')) loadDay(state.date);
   }, 20000);
 
   // ---------- start ----------
@@ -2343,6 +3050,7 @@
         return boot();
       }
       state.start = res;
+      state.bootDay = restDay();
       setRest(res.rest);
       state.date = /^\d{4}-\d{2}-\d{2}$/.test(q.get('date') || '') ? q.get('date') : res.today;
       if (!q.has('date')) state.tab = res.layout ? 'plan' : 'list';
@@ -2364,6 +3072,8 @@
     if (b && !state.start) boot();
   });
 
+  document.documentElement.lang = curLang;
+  saveSwConfig({ lang: curLang });
   if (state.key) boot();
   else renderJoin();
 })();

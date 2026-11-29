@@ -115,6 +115,9 @@ input[type=text], input[type=tel], input[type=number], input[type=search], selec
 }
 textarea { padding: 12px 14px; min-height: 64px; line-height: 1.4; resize: vertical; display: block; }
 .field-label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.phone-field { margin: 14px 0; }
+.phone-row { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+.phone-row select { width: auto; padding: 0 10px; }
 .hint { font-size: 13px; margin: 6px 0 0; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .two label.field { margin-bottom: 0; }
@@ -208,6 +211,21 @@ textarea { padding: 12px 14px; min-height: 64px; line-height: 1.4; resize: verti
   max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 12px;
   background: var(--ink); color: #fff; font-size: 15px; box-shadow: 0 6px 24px rgba(0,0,0,0.18);
 }
+/* A refresh failed: the list on screen may be out of date. */
+.stale { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--blue-soft); color: var(--blue); font-size: 14px; }
+
+/* A new version is ready. Sits above the tab bar; the toast moves above it. */
+#update {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 15;
+  bottom: calc(var(--tabbar) + var(--safe-b) + 12px);
+  width: calc(100% - 24px); max-width: 536px;
+  display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px;
+  border-radius: 14px; background: var(--ink); color: #fff; font-size: 15px; box-shadow: 0 6px 24px rgba(0,0,0,0.18);
+}
+#update span { flex: 1; }
+#update .btn { flex: none; }
+body.has-update #toast { bottom: calc(var(--tabbar) + var(--safe-b) + 84px); }
+body.has-update .shell { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 92px); }
 .backdrop { position: fixed; inset: 0; background: rgba(20, 24, 20, 0.45); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
 .sheet { width: 100%; max-width: 560px; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; background: #fff; border-radius: 18px 18px 0 0; padding: 22px 20px calc(20px + var(--safe-b)); }
 .sheet h2 { margin: 0 0 6px; font-size: 20px; }
