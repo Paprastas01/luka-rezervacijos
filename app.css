@@ -80,7 +80,7 @@ fieldset.rests .check { margin: 10px 0; }
 .tab {
   flex: 1; height: var(--tabbar); border: 0; background: none;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  font-size: 12px; color: var(--muted);
+  font-size: 13px; color: var(--muted);
 }
 .tab svg { width: 24px; height: 24px; }
 .tab[aria-current="page"] { color: var(--green); font-weight: 650; }
@@ -160,7 +160,7 @@ textarea { padding: 12px 14px; min-height: 64px; line-height: 1.4; resize: verti
 .res .people { font-size: 15px; font-weight: 700; background: var(--green-soft); color: var(--green); border-radius: 10px; padding: 6px 10px; white-space: nowrap; }
 .res .actions { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 8px; }
 .res .actions + .actions { margin-top: 0; }
-.res .time small { display: block; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.res .time small { display: block; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .res .notes { font-size: 14px; color: var(--ink); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .res .notes.full { white-space: normal; overflow-wrap: anywhere; }
 .res.noshow { opacity: 0.6; }
@@ -168,7 +168,7 @@ textarea { padding: 12px 14px; min-height: 64px; line-height: 1.4; resize: verti
 .res .actions .btn { flex: 1; }
 .res.cancelled { opacity: 0.6; }
 .res.cancelled .name { text-decoration: line-through; }
-.tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: #eeece5; color: var(--muted); }
+.tag { display: inline-block; font-size: 13px; font-weight: 700; padding: 1px 7px; border-radius: 6px; background: #eeece5; color: var(--muted); }
 .tag.tables { background: var(--blue-soft); color: var(--blue); font-variant-numeric: tabular-nums; }
 .tag.wait { background: var(--floor); color: var(--ink); }
 .tag.off { background: var(--red-soft); color: var(--red); }
@@ -210,6 +210,7 @@ textarea { padding: 12px 14px; min-height: 64px; line-height: 1.4; resize: verti
   bottom: calc(var(--tabbar) + var(--safe-b) + 16px); z-index: 30;
   max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 12px;
   background: var(--ink); color: #fff; font-size: 15px; box-shadow: 0 6px 24px rgba(0,0,0,0.18);
+  pointer-events: none; /* taps go through to the plan or list under it */
 }
 /* A refresh failed: the list on screen may be out of date. */
 .stale { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--blue-soft); color: var(--blue); font-size: 14px; }
@@ -236,7 +237,7 @@ body.has-update .shell { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 92
 .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .cal-head h2 { margin: 0; font-size: 18px; text-align: center; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.cal-wd { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 0; }
+.cal-wd { text-align: center; font-size: 13px; font-weight: 700; color: var(--muted); padding: 4px 0; }
 .cal-day {
   min-height: 44px; border: 0; border-radius: 50%; background: none; font-weight: 600; font-size: 16px;
   font-variant-numeric: tabular-nums; aspect-ratio: 1; width: 100%; max-width: 48px; justify-self: center; padding: 0;
@@ -256,10 +257,10 @@ body.has-update .shell { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 92
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
   font-variant-numeric: tabular-nums;
 }
-.wd small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.wd small { font-size: 13px; font-weight: 600; color: var(--muted); }
 .wd b { font-size: 17px; }
 .wd.closed { background: none; }
-.wd.closed b, .wd.closed small { color: #a3a096; }
+.wd.closed b, .wd.closed small { color: var(--muted); }
 .wd.today { box-shadow: inset 0 0 0 2px var(--green); }
 .wd[aria-pressed="true"] { background: var(--green); }
 .wd[aria-pressed="true"] small, .wd[aria-pressed="true"] b { color: #fff; }
@@ -270,7 +271,12 @@ body.has-update .shell { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 92
 .hall { flex: 1; position: relative; min-height: 48px; border: 0; background: none; font-weight: 600; color: var(--muted); }
 .hall.on { color: var(--green); }
 .hall.on::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: -1px; height: 3px; border-radius: 2px; background: var(--green); }
-.plan { position: relative; container-type: inline-size; aspect-ratio: 4 / 5; border-radius: 16px; background: var(--floor); margin-top: 12px; }
+.plan { position: relative; container-type: inline-size; aspect-ratio: 4 / 5; border-radius: 16px; background: var(--floor); margin: 12px auto 0; }
+/* On tablets the whole plan fits on the screen once the page is scrolled to it:
+   290px is the sticky header (about 210) plus the tab bar (65) and a little air. */
+@media (min-width: 600px) {
+  .plan { width: min(100%, calc((100vh - 290px) * 0.8)); width: min(100%, calc((100dvh - 290px) * 0.8)); }
+}
 .plan .in { position: absolute; inset: 22px 20px; }
 .plan i, .plan .bar-label { position: absolute; transform: translate(-50%, -50%); }
 .tb {
@@ -282,7 +288,8 @@ body.has-update .shell { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 92
 }
 .tb::before { content: ""; position: absolute; inset: -4px; }
 .tb b { font-size: 14px; font-weight: 700; }
-.tb small { font-size: 12px; font-weight: 700; color: var(--blue); }
+.tb small { font-size: 13px; font-weight: 700; color: var(--blue); }
+.tb small.later { color: var(--muted); font-weight: 600; }
 .tb.round { border-radius: 50%; }
 .tb.res { border: 2.5px solid var(--blue); }
 .tb.seat { background: var(--green); border-color: var(--green); color: #fff; }
@@ -311,7 +318,7 @@ body.has-update .shell { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 92
 .t-later span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
 /* ---------- part 2: tables now, waiting list, terrace ---------- */
-.tb.off { background: #f1f0ea; border-style: dashed; color: #a3a096; }
+.tb.off { background: #f1f0ea; border-style: dashed; color: var(--muted); }
 .hint.warn { padding: 8px 12px; border-radius: 10px; background: var(--red-soft); color: var(--red); font-size: 14px; }
 .stepper { display: flex; align-items: center; gap: 10px; margin: 14px 0; }
 .stepper .btn { flex: none; width: 48px; padding: 0; font-size: 22px; }
@@ -319,7 +326,7 @@ body.has-update .shell { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 92
 .pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
 .pick-t { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 60px; padding: 6px 4px; border-radius: 12px; font-variant-numeric: tabular-nums; }
 .pick-t b { font-size: 17px; }
-.pick-t small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.pick-t small { font-size: 13px; font-weight: 600; color: var(--muted); }
 .pick-t small.until { color: var(--blue); }
 .pick-t[aria-pressed="true"] small { color: #fff; opacity: 0.9; }
 .pick-sum { margin: 14px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -337,6 +344,9 @@ body.has-update .shell { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 92
 .terrace-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .terrace-row .btn { flex: none; }
 .terrace .hint.warn { margin-top: 10px; }
+.terrace .source { margin: 6px 0 0; font-size: 13px; }
+.sit .hint.warn { margin-bottom: 12px; }
+.sit .hint.warn ul { margin: 6px 0 0; padding-left: 18px; }
 .f-tables { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; }
 .f-tables .btn { flex: none; }
 .f-t-text { min-width: 0; font-variant-numeric: tabular-nums; }
@@ -369,7 +379,7 @@ button.s-row { min-height: 52px; cursor: pointer; }
   .plan-side { display: block; position: sticky; top: 16px; }
   .plan-side .section-title:first-child { margin-top: 4px; }
   .top { border-radius: 0 0 18px 18px; }
-  .plan { aspect-ratio: 1 / 1; }
+  .plan { aspect-ratio: 1 / 1; width: min(100%, calc(100vh - 110px)); width: min(100%, calc(100dvh - 110px)); }
   .backdrop { align-items: center; }
   .sheet { border-radius: 18px; max-width: 440px; }
 }
@@ -377,3 +387,4 @@ button.s-row { min-height: 52px; cursor: pointer; }
   .sheet { animation: up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
   @keyframes up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 }
+.version { font-size: 13px; text-align: center; margin-top: 16px; }

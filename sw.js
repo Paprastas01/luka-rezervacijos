@@ -1,6 +1,6 @@
 // Service worker: keeps the app shell offline and shows notifications.
 // Pushes arrive empty; the worker asks the server what happened (op 'inbox').
-var SHELL = 'luka-shell-v12';
+var SHELL = 'luka-shell-v13'; // the number is versija.txt (node build.js checks)
 var FILES = ['./', 'index.html', 'app.css', 'app.js', 'config.js', 'manifest.webmanifest',
   'ikonos/ikona-180.png', 'ikonos/ikona-192.png', 'ikonos/ikona-512.png'];
 var CONFIG_URL = new URL('luka-config', self.registration.scope).href;
@@ -32,7 +32,8 @@ self.addEventListener('fetch', function (e) {
   e.respondWith(caches.open(SHELL).then(function (c) {
     return c.match(req, { ignoreSearch: true }).then(function (hit) {
       var fresh = fetch(req).then(function (res) {
-        if (res.ok) c.put(req, res.clone());
+        // One copy per file: links from notifications (?date=…) must not pile up new copies.
+        if (res.ok) c.put(req.url.split('?')[0], res.clone());
         return res;
       });
       if (hit) { e.waitUntil(fresh.catch(function () {})); return hit; }

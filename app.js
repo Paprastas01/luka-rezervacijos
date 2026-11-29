@@ -7,8 +7,11 @@
   if (window.top !== window.self) { document.documentElement.hidden = true; return; }
 
   var API = window.LUKA_API;
+  var VERSION = '13'; // same number as versija.txt and sw.js (node build.js checks)
   var KEY_STORE = 'luka.key';
   var REST_STORE = 'luka.rest'; // the restaurant shown last, for people who see more than one
+  var OFFLINE_STORE = 'luka.offline'; // the last start and day lists, shown when there is no internet
+  var WEATHER_STORE = 'luka.weather'; // the last forecast per restaurant, so a reload does not ask again
 
   // <dictionaries>
   function plural(n, one, few, many) {
@@ -26,7 +29,8 @@
     error: 'Nepavyko. Bandykite dar kartą.',
     retry: 'Bandyti dar kartą',
     lost: 'Atsakymas negautas. Spauskite dar kartą: jei jau išsaugota, antrą kartą neįrašys.',
-    stale: 'Nepavyko atnaujinti. Rodomas paskutinis gautas sąrašas.',
+    stale: function (t) { return 'Nėra ryšio. Rodomas paskutinis gautas sąrašas' + (t ? ' (' + t + ')' : '') + '.'; },
+    setBad: function (keys) { return 'Lentelėje „Nustatymai“ netinka: ' + keys + '. Kol nepataisyta, naudojamos numatytosios reikšmės.'; },
     updateReady: 'Yra nauja programėlės versija.',
     updateNow: 'Atnaujinti',
     // join
@@ -102,9 +106,11 @@
     country: 'Šalis',
     badField: 'Patikrinkite laukelius.',
     // reminders
-    remindTitle: 'Rytojaus priminimai',
+    remindTitle: 'Priminimai svečiams',
     remindHelp: 'Spauskite „WhatsApp“, išsiųskite paruoštą žinutę ir pažymėkite „Išsiųsta“.',
-    remindNone: 'Rytojui priminimų siųsti nereikia.',
+    remindNone: 'Šiuo metu priminimų siųsti nereikia.',
+    unmarkSent: 'Atšaukti žymą',
+    noLink: 'Nuorodos nėra: patikrinkite telefono numerį.',
     whatsapp: 'WhatsApp',
     markSent: 'Išsiųsta',
     sent: 'išsiųsta',
@@ -154,9 +160,11 @@
         ' ir darykite, ką rodo ekranas. Pabaigoje įveskite kodą ' + code + '.';
     },
     logout: 'Atsijungti šiame telefone',
+    version: function (app, server) { return 'Programėlės versija ' + app + (server && server !== app ? ', serverio versija ' + server : '') + '.'; },
     logoutQ: 'Atsijungti šiame telefone?',
     logoutText: 'Norint vėl prisijungti, reikės naujo kodo iš vadovo.',
     logoutYes: 'Atsijungti',
+    logoutSole: 'Jūs vienintelis vadovas. Atsijungus niekas negalės kviesti naujų žmonių, kol „Google“ lentelės savininkas nesukurs naujo vadovo kodo.',
     managerOnly: 'Tai gali tik vadovas.',
     // day navigation and calendar
     prevDay: 'Ankstesnė diena', nextDay: 'Kita diena',
@@ -183,6 +191,7 @@
     editBack: 'Grįžti nekeičiant',
     editSaved: 'Pakeitimai išsaugoti.',
     editNone: 'Nieko nepakeista.',
+    editChanged: 'Šią rezervaciją ką tik pakeitė kitas žmogus. Patikrinkite naujus duomenis ir, jei reikia, pakeiskite dar kartą.',
     editCancelled: 'Ši rezervacija atšaukta, jos keisti nebegalima.',
     tooSoon: 'Šis laikas jau praėjo. Pasirinkite kitą.',
     tooFar: 'Tiek į priekį rezervacijų dar nepriimame.',
@@ -253,6 +262,8 @@
     queueFits: function (t) { return 'Laisvas stalas ' + t; },
     queueSeat: 'Pasodinti',
     queueRemove: 'Išbraukti',
+    queueRemoveQ: 'Išbraukti iš laukiančiųjų sąrašo?',
+    queueRemoveYes: 'Taip, išbraukti',
     queueRemoved: 'Išbraukta iš sąrašo.',
     queueFreed: function (t, n) { return 'Stalas ' + t + ' laisvas. Jis tinka laukiančiam: ' + n + '.'; },
     queueNone: 'Niekas nelaukia.',
@@ -266,8 +277,9 @@
     hallName: function (h) { return h.name; },
     terraceReopen: 'Atidaryti',
     terraceLeft: function (n) { return 'Terasoje dar ' + n + ' ' + plural(n, 'rezervacija', 'rezervacijos', 'rezervacijų') + '. Perkelkite jas į vidų.'; },
-    rain: function (p, t) { return 'Lietaus tikimybė iki ' + p + ' %, apie ' + t + '.'; },
+    rain: function (mm, t) { return 'Numatomas lietus apie ' + t + ' (' + mm + ' mm).'; },
     wind: function (v, t) { return 'Vėjas iki ' + v + ' km/h, apie ' + t + '.'; },
+    weatherSource: 'Orų prognozė: MET Norway, CC BY 4.0.',
     // sitting time (manager)
     sitTitle: 'Kiek laiko laikomas stalas',
     sitNow: function (m) { return 'Dabar vienai rezervacijai stalas laikomas ' + m + ' min.'; },
@@ -279,6 +291,9 @@
     sitPick: 'Stalo laikas, min.',
     sitSave: 'Išsaugoti',
     sitSaved: 'Stalo laikas pakeistas.',
+    sitClash: function (n) { return 'Su nauju laiku prie to paties stalo persidengia ' + n + ' ' + plural(n, 'rezervacijų pora', 'rezervacijų poros', 'rezervacijų porų') + '. Vieną rezervaciją iš kiekvienos poros perkelkite prie kito stalo.'; },
+    sitClashLine: function (d, t, a, b) { return d + ', stalas ' + t + ': ' + a + ' ir ' + b; },
+    sitClashMore: function (n) { return 'ir dar ' + n; },
     tablePick: 'Pasirinkti stalą',
     listTitle: 'Rezervacijos',
     noFreeNow: 'Laisvų stalų dabar nėra.',
@@ -317,7 +332,8 @@
     error: 'No se pudo. Inténtelo de nuevo.',
     retry: 'Reintentar',
     lost: 'No se recibió respuesta. Pulse de nuevo: si ya se guardó, no se guardará dos veces.',
-    stale: 'No se pudo actualizar. Se muestra la última lista recibida.',
+    stale: function (t) { return 'Sin conexión. Se muestra la última lista recibida' + (t ? ' (' + t + ')' : '') + '.'; },
+    setBad: function (keys) { return 'En la hoja «Nustatymai» hay valores no válidos: ' + keys + '. Mientras no se corrijan, se usan los valores por defecto.'; },
     updateReady: 'Hay una nueva versión de la aplicación.',
     updateNow: 'Actualizar',
     appLang: 'Idioma de la aplicación',
@@ -389,9 +405,11 @@
     badPhone: 'Número no reconocido: elija el país o escriba el número con +.',
     country: 'País',
     badField: 'Revise los campos.',
-    remindTitle: 'Recordatorios de mañana',
+    remindTitle: 'Recordatorios para clientes',
     remindHelp: 'Pulse «WhatsApp», envíe el mensaje preparado y marque «Enviado».',
-    remindNone: 'Para mañana no hay recordatorios que enviar.',
+    remindNone: 'Ahora no hay recordatorios que enviar.',
+    unmarkSent: 'Quitar marca',
+    noLink: 'No hay enlace: revise el número de teléfono.',
     whatsapp: 'WhatsApp',
     markSent: 'Enviado',
     sent: 'enviado',
@@ -440,9 +458,11 @@
         ' y siga lo que muestre la pantalla. Al final introduzca el código ' + code + '.';
     },
     logout: 'Cerrar sesión en este teléfono',
+    version: function (app, server) { return 'Versión de la aplicación ' + app + (server && server !== app ? ', versión del servidor ' + server : '') + '.'; },
     logoutQ: '¿Cerrar sesión en este teléfono?',
     logoutText: 'Para volver a entrar necesitará un código nuevo del responsable.',
     logoutYes: 'Cerrar sesión',
+    logoutSole: 'Es el único responsable. Si cierra sesión, nadie podrá invitar a personas nuevas hasta que el propietario de la hoja de Google cree un código nuevo de responsable.',
     managerOnly: 'Solo lo puede hacer el responsable.',
     prevDay: 'Día anterior', nextDay: 'Día siguiente',
     calTitle: 'Elija la fecha',
@@ -470,6 +490,7 @@
     editBack: 'Volver sin cambiar',
     editSaved: 'Cambios guardados.',
     editNone: 'No se ha cambiado nada.',
+    editChanged: 'Otra persona acaba de cambiar esta reserva. Revise los datos nuevos y, si hace falta, cámbiela otra vez.',
     editCancelled: 'Esta reserva está cancelada y ya no se puede cambiar.',
     tooSoon: 'Esa hora ya ha pasado. Elija otra.',
     tooFar: 'Todavía no aceptamos reservas con tanta antelación.',
@@ -536,6 +557,8 @@
     queueFits: function (t) { return 'Mesa libre ' + t; },
     queueSeat: 'Sentar',
     queueRemove: 'Quitar',
+    queueRemoveQ: '¿Quitar de la lista de espera?',
+    queueRemoveYes: 'Sí, quitar',
     queueRemoved: 'Quitado de la lista.',
     queueFreed: function (t, n) { return 'La mesa ' + t + ' está libre. Sirve para quien espera: ' + n + '.'; },
     queueNone: 'Nadie espera.',
@@ -547,8 +570,9 @@
     hallName: function (h) { return h.id === 'T' ? 'Terraza' : h.name.replace(/^Salė/, 'Sala'); },
     terraceReopen: 'Abrir',
     terraceLeft: function (n) { return 'En la terraza quedan ' + n + ' ' + plural2(n, 'reserva', 'reservas') + '. ' + plural2(n, 'Pásela', 'Páselas') + ' al interior.'; },
-    rain: function (p, t) { return 'Probabilidad de lluvia hasta el ' + p + ' %, hacia las ' + t + '.'; },
+    rain: function (mm, t) { return 'Se prevé lluvia hacia las ' + t + ' (' + mm + ' mm).'; },
     wind: function (v, t) { return 'Viento de hasta ' + v + ' km/h, hacia las ' + t + '.'; },
+    weatherSource: 'Previsión: MET Norway, CC BY 4.0.',
     sitTitle: 'Cuánto tiempo se guarda la mesa',
     sitNow: function (m) { return 'Ahora la mesa se guarda ' + m + ' min por reserva.'; },
     sitFew: function (n) { return 'Registrad' + plural2(n, 'a', 'as') + ' ' + n + ' ' + plural2(n, 'visita', 'visitas') + '. La propuesta aparecerá en aproximadamente un mes, cuando haya al menos 30 visitas.'; },
@@ -559,6 +583,9 @@
     sitPick: 'Tiempo de mesa, min.',
     sitSave: 'Guardar',
     sitSaved: 'Tiempo de mesa cambiado.',
+    sitClash: function (n) { return 'Con el nuevo tiempo, ' + n + ' ' + plural2(n, 'par de reservas se solapa', 'pares de reservas se solapan') + ' en la misma mesa. Pase una reserva de cada par a otra mesa.'; },
+    sitClashLine: function (d, t, a, b) { return d + ', mesa ' + t + ': ' + a + ' y ' + b; },
+    sitClashMore: function (n) { return 'y ' + n + ' más'; },
     tablePick: 'Elegir mesa',
     listTitle: 'Reservas',
     noFreeNow: 'Ahora no hay mesas libres.',
@@ -576,7 +603,8 @@
     error: 'Не получилось. Попробуйте ещё раз.',
     retry: 'Повторить',
     lost: 'Ответ не получен. Нажмите ещё раз: если уже сохранено, повторно не запишется.',
-    stale: 'Не удалось обновить. Показан последний полученный список.',
+    stale: function (t) { return 'Нет связи. Показан последний полученный список' + (t ? ' (' + t + ')' : '') + '.'; },
+    setBad: function (keys) { return 'В таблице «Nustatymai» неверные значения: ' + keys + '. Пока их не исправят, используются значения по умолчанию.'; },
     updateReady: 'Доступна новая версия приложения.',
     updateNow: 'Обновить',
     appLang: 'Язык приложения',
@@ -648,9 +676,11 @@
     badPhone: 'Номер не распознан: выберите страну или введите номер с +.',
     country: 'Страна',
     badField: 'Проверьте поля.',
-    remindTitle: 'Напоминания на завтра',
+    remindTitle: 'Напоминания гостям',
     remindHelp: 'Нажмите «WhatsApp», отправьте готовое сообщение и отметьте «Отправлено».',
-    remindNone: 'На завтра напоминаний отправлять не нужно.',
+    remindNone: 'Сейчас напоминаний отправлять не нужно.',
+    unmarkSent: 'Снять отметку',
+    noLink: 'Ссылки нет: проверьте номер телефона.',
     whatsapp: 'WhatsApp',
     markSent: 'Отправлено',
     sent: 'отправлено',
@@ -699,9 +729,11 @@
         ' и делайте, что покажет экран. В конце введите код ' + code + '.';
     },
     logout: 'Выйти на этом телефоне',
+    version: function (app, server) { return 'Версия приложения ' + app + (server && server !== app ? ', версия сервера ' + server : '') + '.'; },
     logoutQ: 'Выйти на этом телефоне?',
     logoutText: 'Чтобы войти снова, понадобится новый код от руководителя.',
     logoutYes: 'Выйти',
+    logoutSole: 'Вы единственный руководитель. После выхода никто не сможет приглашать новых людей, пока владелец таблицы Google не создаст новый код руководителя.',
     managerOnly: 'Это может только руководитель.',
     prevDay: 'Предыдущий день', nextDay: 'Следующий день',
     calTitle: 'Выберите дату',
@@ -729,6 +761,7 @@
     editBack: 'Назад без изменений',
     editSaved: 'Изменения сохранены.',
     editNone: 'Ничего не изменено.',
+    editChanged: 'Эту бронь только что изменил другой человек. Проверьте новые данные и при необходимости измените ещё раз.',
     editCancelled: 'Эта бронь отменена, изменить её уже нельзя.',
     tooSoon: 'Это время уже прошло. Выберите другое.',
     tooFar: 'Так далеко вперёд бронь пока не принимается.',
@@ -795,6 +828,8 @@
     queueFits: function (t) { return 'Свободен стол ' + t; },
     queueSeat: 'Посадить',
     queueRemove: 'Вычеркнуть',
+    queueRemoveQ: 'Вычеркнуть из списка ожидания?',
+    queueRemoveYes: 'Да, вычеркнуть',
     queueRemoved: 'Вычеркнуто из списка.',
     queueFreed: function (t, n) { return 'Стол ' + t + ' свободен. Подходит ожидающим: ' + n + '.'; },
     queueNone: 'Никто не ждёт.',
@@ -806,8 +841,9 @@
     hallName: function (h) { return h.id === 'T' ? 'Терраса' : h.name.replace(/^Salė/, 'Зал'); },
     terraceReopen: 'Открыть',
     terraceLeft: function (n) { return 'На террасе ещё ' + n + ' ' + pluralRu(n, 'бронь', 'брони', 'броней') + '. Перенесите ' + pluralRu(n, 'её', 'их', 'их') + ' внутрь.'; },
-    rain: function (p, t) { return 'Вероятность дождя до ' + p + ' %, около ' + t + '.'; },
+    rain: function (mm, t) { return 'Ожидается дождь около ' + t + ' (' + mm + ' мм).'; },
     wind: function (v, t) { return 'Ветер до ' + v + ' км/ч, около ' + t + '.'; },
+    weatherSource: 'Прогноз: MET Norway, CC BY 4.0.',
     sitTitle: 'Сколько времени стол держится за бронью',
     sitNow: function (m) { return 'Сейчас стол держится за одной бронью ' + m + ' мин.'; },
     sitFew: function (n) { return 'Набрано ' + n + ' ' + pluralRu(n, 'визит', 'визита', 'визитов') + '. Предложение появится примерно через месяц, когда будет не менее 30 визитов.'; },
@@ -818,6 +854,9 @@
     sitPick: 'Время за столом, мин.',
     sitSave: 'Сохранить',
     sitSaved: 'Время за столом изменено.',
+    sitClash: function (n) { return 'С новым временем за одним столом пересекаются ' + n + ' ' + pluralRu(n, 'пара броней', 'пары броней', 'пар броней') + '. Пересадите одну бронь из каждой пары за другой стол.'; },
+    sitClashLine: function (d, t, a, b) { return d + ', стол ' + t + ': ' + a + ' и ' + b; },
+    sitClashMore: function (n) { return 'и ещё ' + n; },
     tablePick: 'Выбрать стол',
     listTitle: 'Брони',
     noFreeNow: 'Свободных столов сейчас нет.',
@@ -899,6 +938,13 @@
   }
   function weekday(date) { return new Date(date + 'T12:00:00Z').getUTCDay(); }
   // 'Penktadienis, lapkričio 28 d.' / 'Viernes, 28 de noviembre' / 'Пятница, 28 ноября' (+ the year when it is not this year)
+  // A real calendar day in YYYY-MM-DD (a link may carry 2026-13-45).
+  function realDate(s) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return false;
+    var d = new Date(s + 'T12:00:00Z');
+    return !isNaN(d) && d.toISOString().slice(0, 10) === s;
+  }
+
   function dateLong(date) {
     var w = T.wd[weekday(date)];
     var y = date.slice(0, 4);
@@ -1078,7 +1124,42 @@
     state.start = null;
     setRest('');
     localStorage.removeItem(KEY_STORE);
+    localStorage.removeItem(OFFLINE_STORE);
     saveSwConfig({ key: null });
+  }
+
+  // ---------- without internet ----------
+  // The phone keeps the last start answer and the last two day lists it got, so a phone that
+  // loses the connection (or is opened without one) still shows the day, marked as not fresh.
+  // Logging out removes them.
+
+  function offlineRead() {
+    try { return JSON.parse(localStorage.getItem(OFFLINE_STORE) || 'null'); } catch (err) { console.warn('offline read: ' + err); return null; }
+  }
+  function offlineWrite(o) {
+    try { localStorage.setItem(OFFLINE_STORE, JSON.stringify(o)); } catch (err) { console.warn('offline save: ' + err); }
+  }
+  function clockNow() {
+    var d = new Date();
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+  function offlineSaveStart(res) {
+    var o = offlineRead();
+    offlineWrite({ start: res, days: o && o.start && o.start.rest === res.rest ? o.days || [] : [] });
+  }
+  function offlineSaveDay(res) {
+    var o = offlineRead();
+    if (!o || !o.start || o.start.rest !== state.rest) return;
+    o.days = [res].concat((o.days || []).filter(function (x) { return x.date !== res.date; })).slice(0, 2);
+    offlineWrite(o);
+  }
+  function offlineStart() {
+    var o = offlineRead();
+    return o && o.start && (!state.rest || o.start.rest === state.rest) ? o.start : null;
+  }
+  function offlineDay(date) {
+    var o = offlineRead();
+    return o && o.start && o.start.rest === state.rest ? (o.days || []).filter(function (x) { return x.date === date; })[0] || null : null;
   }
 
   // The service worker can't read localStorage: it gets the address and key from Cache Storage.
@@ -1242,8 +1323,13 @@
   function errorBox(text) {
     return '<div class="error">' + esc(text) + '</div><button class="btn block" data-act="retry">' + esc(T.retry) + '</button>';
   }
+  // Managers see bad cells in "Nustatymai" (the server uses the defaults meanwhile).
+  function setNote() {
+    var p = state.start.problems || [];
+    return p.length ? '<div class="error" role="status">' + esc(T.setBad(p.join(', '))) + '</div>' : '';
+  }
   function staleNote() {
-    return state.stale ? '<p class="stale" role="status">' + esc(T.stale) + '</p>' : '';
+    return state.stale ? '<p class="stale" role="status">' + esc(T.stale(state.day && state.day.savedAt)) + '</p>' : '';
   }
 
   // ---------- date picker and calendar ----------
@@ -1356,7 +1442,7 @@
     var body = '';
     if (state.error) return body + errorBox(state.error);
     if (!d) return body + '<div class="empty">' + esc(T.loading) + '</div>';
-    body += staleNote() + closureBands(d);
+    body += staleNote() + setNote() + closureBands(d);
     var live = d.items.filter(function (r) { return r.status !== 'atšaukta' && r.status !== 'laukia'; });
     // Someone crossed off the waiting list never had a booking: they are not shown as cancelled.
     var gone = d.items.filter(function (r) { return r.status === 'atšaukta' && !(r.source === WALKIN && !(r.tables || []).length); });
@@ -1453,9 +1539,10 @@
     if (dayView() && !same) render();
     return call('day', { date: date }).then(function (res) {
       if (!state.key || seq !== daySeq) return;
-      if (res.ok) { state.day = res; state.stale = false; }
+      if (res.ok) { res.savedAt = clockNow(); state.day = res; state.stale = false; offlineSaveDay(res); }
       // A refresh that fails keeps the list on screen, with a note that it may be out of date.
       else if (same) state.stale = true;
+      else if (res.reason === 'network' && offlineDay(date)) { state.day = offlineDay(date); state.stale = true; }
       else state.error = res.reason === 'network' ? T.network : T.error;
       if (state.date === date && dayView()) render();
     });
@@ -1464,7 +1551,7 @@
   function askCancel(id) {
     var r = findItem(id);
     if (!r) return;
-    sheet('<h2>' + esc(T.cancelQ) + '</h2><p class="muted">' + esc(dateLong(state.date) + ' ' + r.time + ' · ' + T.people(r.people) + ' · ' + r.name) + '</p>' +
+    sheet('<h2>' + esc(T.cancelQ) + '</h2><p class="muted">' + esc(dateLong(state.date) + ' ' + r.time + ' · ' + T.people(r.people) + ' · ' + (r.name || T.noName)) + '</p>' +
       '<div class="row"><button class="btn" data-act="close">' + esc(T.no) + '</button>' +
       '<button class="btn primary" data-act="cancel-yes" data-id="' + esc(id) + '">' + esc(T.cancelYes) + '</button></div>');
   }
@@ -1551,7 +1638,7 @@
     return out;
   }
 
-  // ---------- tables now (mirrors suggestTables in logika.js) ----------
+  // ---------- tables now (mirrors suggestTables in logika.js; test/programele-stalai.test.js fails if they differ) ----------
 
   var WALKIN = 'be rezervacijos';
   var TERRACE = 'T';
@@ -1862,6 +1949,15 @@
     });
   }
 
+  // Taking someone off the waiting list asks first: one tap on a busy evening is easy to miss.
+  function askUnqueue(id) {
+    var r = findItem(id);
+    if (!r) return;
+    sheet('<h2>' + esc(T.queueRemoveQ) + '</h2><p class="muted">' + esc(r.time + ' · ' + T.people(r.people) + ' · ' + (r.name || T.noName)) + '</p>' +
+      '<div class="row"><button class="btn" data-act="close">' + esc(T.no) + '</button>' +
+      '<button class="btn primary" data-act="unqueue-yes" data-id="' + esc(id) + '">' + esc(T.queueRemoveYes) + '</button></div>');
+  }
+
   function doUnqueue(id) {
     var r = findItem(id);
     if (!r) return;
@@ -1898,42 +1994,72 @@
 
   // ---------- terrace and weather ----------
 
+  // Forecast from MET Norway (free for business use, the source is named under the warning).
+  // A plain GET without extra headers, as their terms ask of browser apps. Outside the Nordic
+  // countries they ask for the same request at most every 3 hours, so each phone keeps the
+  // answer that long, also across reloads.
   var COORDS = { botanique: [38.54, -0.13], guardamar: [38.09, -0.65] };
+  var WEATHER_EVERY = 3 * 3600000;
   function loadWeather() {
     var rest = state.rest;
     var c = COORDS[rest];
-    var w = state.weather[rest];
-    if (!c || (w && Date.now() - w.at < 3600000)) return;
+    var w = state.weather[rest] || weatherSaved(rest);
+    if (w) state.weather[rest] = w;
+    if (!c || (w && Date.now() - w.at < WEATHER_EVERY)) return;
     state.weather[rest] = { at: Date.now(), hours: w ? w.hours : null };
-    fetch('https://api.open-meteo.com/v1/forecast?latitude=' + c[0] + '&longitude=' + c[1] +
-      '&hourly=precipitation_probability,wind_speed_10m&timezone=Europe%2FMadrid&forecast_days=7').then(function (res) {
+    fetch('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=' + c[0] + '&lon=' + c[1]).then(function (res) {
       if (!res.ok) throw new Error('weather ' + res.status);
       return res.json();
     }).then(function (j) {
-      state.weather[rest] = { at: Date.now(), hours: j.hourly };
+      state.weather[rest] = { at: Date.now(), hours: metHours(j) };
+      weatherSave();
       if (state.tab === 'plan' && state.rest === rest && !document.querySelector('.backdrop')) render();
     }).catch(function (err) {
       console.warn('weather', err);
     });
   }
+  function weatherSaved(rest) {
+    try { return (JSON.parse(localStorage.getItem(WEATHER_STORE) || '{}') || {})[rest] || null; } catch (err) { console.warn('weather read: ' + err); return null; }
+  }
+  function weatherSave() {
+    try { localStorage.setItem(WEATHER_STORE, JSON.stringify(state.weather)); } catch (err) { console.warn('weather save: ' + err); }
+  }
+
+  // The forecast as Madrid time steps: { date, time, rain (mm in that step), hours (step length), wind (km/h) }.
+  // The first ~2.5 days come hour by hour, later ones in 6-hour steps; times arrive in UTC.
+  function metHours(j) {
+    var fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    var steps = (j && j.properties && j.properties.timeseries) || [];
+    return steps.map(function (s) {
+      var p = {};
+      fmt.formatToParts(new Date(s.time)).forEach(function (x) { p[x.type] = x.value; });
+      var d = s.data || {};
+      var one = d.next_1_hours && d.next_1_hours.details;
+      var six = d.next_6_hours && d.next_6_hours.details;
+      var now = (d.instant && d.instant.details) || {};
+      return { date: p.year + '-' + p.month + '-' + p.day, time: p.hour + ':' + p.minute,
+        rain: one ? Number(one.precipitation_amount) || 0 : six ? Number(six.precipitation_amount) || 0 : 0,
+        hours: one ? 1 : six ? 6 : 0, wind: (Number(now.wind_speed) || 0) * 3.6 };
+    });
+  }
 
   // Rain or wind during opening hours (12–23) on that day, from the forecast.
+  // Rain counts from 0.5 mm in an hour (or 2 mm in a 6-hour step): less than that is a drizzle.
   function weatherLine(date) {
     var w = state.weather[state.rest];
     var h = w && w.hours;
-    if (!h || !h.time) return '';
+    if (!h || !h.length) return '';
     var rain = { v: 0, t: '' };
     var wind = { v: 0, t: '' };
-    h.time.forEach(function (stamp, i) {
-      var hour = Number(stamp.slice(11, 13));
-      if (stamp.slice(0, 10) !== date || hour < 12 || hour > 23) return;
-      var p = Number(h.precipitation_probability[i]) || 0;
-      var v = Number(h.wind_speed_10m[i]) || 0;
-      if (p > rain.v) rain = { v: p, t: stamp.slice(11, 16) };
-      if (v > wind.v) wind = { v: v, t: stamp.slice(11, 16) };
+    h.forEach(function (x) {
+      var hour = Number(x.time.slice(0, 2));
+      if (x.date !== date || hour > 23 || hour + Math.max(x.hours, 1) <= 12) return;
+      var wet = x.hours === 6 ? x.rain >= 2 : x.hours === 1 && x.rain >= 0.5;
+      if (wet && x.rain > rain.v) rain = { v: x.rain, t: hour < 12 ? '12:00' : x.time };
+      if (hour >= 12 && x.wind > wind.v) wind = { v: x.wind, t: x.time };
     });
     var out = [];
-    if (rain.v >= 50) out.push(T.rain(rain.v, rain.t));
+    if (rain.v) out.push(T.rain(String(Math.round(rain.v * 10) / 10).replace('.', ','), rain.t));
     if (wind.v >= 30) out.push(T.wind(Math.round(wind.v), wind.t));
     return out.join(' ');
   }
@@ -1943,8 +2069,9 @@
     var w = weatherLine(d.date);
     return '<div class="card terrace"><div class="terrace-row"><div><b>' + esc(shut ? T.tableClosed : T.terraceOpen) + '</b>' +
       (shut ? '<div class="muted">' + esc(T.terraceClosed) + '</div>' : '') + '</div>' +
-      '<button class="btn small' + (shut ? ' ok' : '') + '" data-act="terrace">' + esc(shut ? T.terraceReopen : T.terraceClose) + '</button></div>' +
-      (w ? '<p class="hint warn">' + esc(w) + '</p>' : '') + '</div>';
+      // The restaurant: only a manager opens and closes the terrace; staff see whether it is open.
+      (isManager() ? '<button class="btn small' + (shut ? ' ok' : '') + '" data-act="terrace">' + esc(shut ? T.terraceReopen : T.terraceClose) + '</button>' : '') + '</div>' +
+      (w && isManager() ? '<p class="hint warn">' + esc(w) + '</p><p class="muted source">' + esc(T.weatherSource) + '</p>' : '') + '</div>';
   }
 
   function toggleTerrace() {
@@ -2000,7 +2127,11 @@
     daySeq++;
     call('dayset', { date: d.date, key: id, value: v ? String(v) : '' }).then(function (res) {
       if (!res.ok) toast(res.reason === 'network' ? T.network : T.error);
-      if (!document.querySelector('.backdrop')) loadDay(state.date);
+      if (res.ok) { if (!document.querySelector('.backdrop')) loadDay(state.date); return; }
+      // A failed save shows the saved number again, also in the open table sheet.
+      loadDay(state.date).then(function () {
+        if (document.querySelector('.backdrop .day-seats') && state.day && state.day.date === d.date && findTable(id)) sheet(tableHtml(id));
+      });
     });
   }
 
@@ -2012,7 +2143,7 @@
     var out = '<div class="section-title">' + esc(T.queueTitle) + (waiting.length ? ' · ' + waiting.length : '') + '</div>';
     out += waiting.length ? '<div class="card side-list">' + waiting.map(function (r) {
       var fit = fitsNow(d, r);
-      return '<div class="s-row"><div class="s-who"><b>' + esc(r.name) + '</b><span class="muted">' + esc(T.people(r.people) + ' · ' + T.queueSince(r.time)) + '</span>' +
+      return '<div class="s-row"><div class="s-who"><b>' + esc(r.name || T.noName) + '</b><span class="muted">' + esc(T.people(r.people) + ' · ' + T.queueSince(r.time)) + '</span>' +
         (fit ? '<span class="tag done">' + esc(T.queueFits(fit.join(' + '))) + '</span>' : '') + '</div>' +
         '<button class="btn small ok" data-act="arrive" data-id="' + esc(r.id) + '" data-v="atvyko">' + esc(T.queueSeat) + '</button></div>';
     }).join('') + '</div>' : '<p class="muted s-none">' + esc(T.queueNone) + '</p>';
@@ -2058,16 +2189,23 @@
       for (var b = 0; b < 7; b++) inner += '<i class="stool" style="left:75%;top:' + (17 + b * 7.6) + '%"></i>';
       inner += '<span class="bar-label" style="left:91%;top:40%">Baras</span><i class="tree" style="left:94%;top:94%"></i>';
     }
+    // Today a booking marks its table only once it is less than one table time away: until then
+    // guests can still sit there (as the walk-in check allows), and the table shows the time in grey.
+    var now = nowMin(state.day);
     h.tables.forEach(function (t) {
       var x = st[t.id];
-      var kind = x && x.seated ? 'seat' : x && x.res.length ? 'res' : shut ? 'off' : 'free';
+      var next = x && x.res.length ? x.res[0] : null;
+      var soon = next && (now < 0 || mins(next.time) - now < tableLen());
+      var kind = x && x.seated ? 'seat' : soon ? 'res' : shut ? 'off' : 'free';
       n[kind]++;
-      var time = kind === 'seat' ? (x.seated.seatedAt || '').slice(11, 16) : kind === 'res' ? x.res[0].time : '';
+      var later = kind === 'free' && next ? next.time : '';
+      var time = kind === 'seat' ? (x.seated.seatedAt || '').slice(11, 16) : kind === 'res' ? next.time : later;
       var wh = SIZE[t.shape] || SIZE.sq;
-      var say = kind === 'seat' ? T.legendSeat : kind === 'res' ? T.nextRes + ' ' + time : kind === 'off' ? T.tableClosed : T.tableFree;
+      var say = kind === 'seat' ? T.legendSeat : kind === 'res' ? T.nextRes + ' ' + time : kind === 'off' ? T.tableClosed :
+        T.tableFree + (later ? ', ' + T.nextRes.toLowerCase() + ' ' + later : '');
       inner += '<button class="tb' + (t.shape.charAt(0) === 'r' ? ' round' : '') + (kind === 'free' ? '' : ' ' + kind) + '" data-act="table" data-t="' + esc(t.id) + '"' +
         ' style="left:' + t.x + '%;top:' + t.y + '%;width:calc(var(--u) * ' + wh[0] + ');height:calc(var(--u) * ' + wh[1] + ')"' +
-        ' aria-label="' + esc(T.table + ' ' + t.id + ', ' + say) + '"><b>' + esc(t.id) + '</b>' + (time ? '<small>' + esc(time) + '</small>' : '') + '</button>';
+        ' aria-label="' + esc(T.table + ' ' + t.id + ', ' + say) + '"><b>' + esc(t.id) + '</b>' + (time ? '<small' + (later ? ' class="later"' : '') + '>' + esc(time) + '</small>' : '') + '</button>';
     });
     return '<div class="plan"><div class="in">' + inner + '</div></div>' +
       '<div class="legend"><span class="l-free"><i></i>' + esc(T.legendFree) + ' <b>' + n.free + '</b></span>' +
@@ -2119,7 +2257,7 @@
       var waiting = waitingOf(d);
       if (waiting.length) {
         html += '<div class="section-title">' + esc(T.queueTitle) + '</div>' + waiting.map(function (w) {
-          return '<div class="t-later"><b>' + esc(w.time) + '</b><span>' + esc(w.name) + '</span><span class="muted">' + esc(T.people(w.people)) + '</span>' +
+          return '<div class="t-later"><b>' + esc(w.time) + '</b><span>' + esc(w.name || T.noName) + '</span><span class="muted">' + esc(T.people(w.people)) + '</span>' +
             '<button class="btn small ok" data-act="q-here" data-id="' + esc(w.id) + '" data-t="' + esc(id) + '">' + esc(T.queueSeat) + '</button></div>';
         }).join('');
       }
@@ -2307,9 +2445,12 @@
 
   function startEdit(id) {
     var r = findItem(id);
-    if (!r) return;
+    if (r) editItem(r);
+  }
+
+  function editItem(r) {
     var n = Number(r.people);
-    state.edit = { id: r.id, origDate: r.date, title: r.name + ' · ' + dateChip(r.date) + ' ' + r.time,
+    state.edit = { id: r.id, v: r.v || '', origDate: r.date, title: (r.name || T.noName) + ' · ' + dateChip(r.date) + ' ' + r.time,
       date: r.date, people: n, bigPeople: n > 7, time: r.time, times: null, loadingTimes: false,
       name: r.name, phone: r.phone, cc: typedCode(r.phone) || '34', consent: r.consent === true, notes: r.notes || '', lang: r.lang || '', langManual: true, error: '',
       tables: (r.tables || []).slice(), tablesPicked: true };
@@ -2363,7 +2504,8 @@
       '<button class="btn primary block" type="submit"' + (b.time ? '' : ' disabled') + '>' + esc(editing ? T.saveEdit : T.save) + '</button>' +
       (editing ? '<button class="btn block" type="button" data-act="edit-back" style="margin-top:10px">' + esc(T.editBack) + '</button>' : '') +
       '</form>';
-    frame(editing ? T.editTitle : T.bookTitle, editing ? b.title : T.bookSub, body);
+    // A manager of two restaurants sees which one the booking goes to, next to the switcher.
+    frame(editing ? T.editTitle : T.bookTitle, editing ? b.title : (several() ? restName(state.rest) + ' · ' : '') + T.bookSub, body);
   }
 
   // The tables for the chosen time: the app's suggestion, kept while staff's own pick is still free.
@@ -2450,7 +2592,7 @@
     form.querySelector('button[type=submit]').disabled = true;
     var data = { date: b.date, time: b.time, people: b.people, name: b.name.trim(), phone: b.phone.trim(), cc: b.cc, consent: b.consent,
       notes: b.notes.trim(), lang: b.lang };
-    if (b.id) data.id = b.id;
+    if (b.id) { data.id = b.id; data.v = b.v; }
     if (halls() && b.tables && b.tables.length) data.tables = b.tables;
     (b.id ? call('update', data) : sendOnce('book', data)).then(function (res) {
       if (cur() !== b) return;
@@ -2466,11 +2608,20 @@
       if (res.ok) {
         var it = res.item;
         sheet('<div class="ok-mark">' + ICONS.check + '</div><h2>' + esc(T.saved) + '</h2>' +
-          '<p class="muted">' + esc(dateLong(it.date || b.date) + ' ' + it.time + ' · ' + T.people(it.people) + ' · ' + it.name +
+          '<p class="muted">' + esc((several() ? restName(state.rest) + ' · ' : '') + dateLong(it.date || b.date) + ' ' + it.time + ' · ' + T.people(it.people) + ' · ' + it.name +
             (it.tables && it.tables.length ? ' · ' + T.table + ' ' + it.tables.join(' + ') : '')) + '</p>' +
           '<div class="row"><button class="btn" data-act="book-again">' + esc(T.newOne) + '</button>' +
           '<button class="btn primary" data-act="see-day" data-date="' + esc(b.date) + '">' + esc(T.seeDay) + '</button></div>');
         newBooking(b.date);
+        render();
+        return;
+      }
+      if (res.reason === 'changed' && res.item) {
+        // Someone else saved first: the form opens again with their values, nothing is overwritten.
+        editItem(res.item);
+        state.edit.error = T.editChanged;
+        state.day = null;
+        loadDay(res.item.date);
         render();
         return;
       }
@@ -2497,26 +2648,42 @@
     var body;
     if (!r) body = '<div class="empty">' + esc(T.loading) + '</div>';
     else {
-      body = r.items.length ? '<p class="muted" style="margin-top:0">' + esc(T.remindHelp) + '</p><div class="list">' + r.items.map(function (x) {
+      var card = function (x) {
         var done = !!x.reminder;
+        var link = x.whatsapp ? '<a class="btn small' + (done ? '' : ' primary') + '" href="' + esc(x.whatsapp) + '" target="_blank" rel="noopener">' + esc(T.whatsapp) + '</a>' :
+          '<span class="muted">' + esc(T.noLink) + '</span>';
         return '<div class="card res"><div class="time">' + esc(x.time) + '</div>' +
           '<div class="who"><div class="name">' + esc(x.name) + '</div><div class="meta">' +
           '<span class="tag' + (done ? ' done' : '') + '">' + esc(done ? T.sent : T.waiting) + '</span> ' + esc(showPhone(x.phone)) + '</div></div>' +
           '<div class="people">' + esc(T.people(x.people)) + '</div>' +
-          '<div class="actions"><a class="btn small' + (done ? '' : ' primary') + '" href="' + esc(x.whatsapp) + '" target="_blank" rel="noopener">' + esc(T.whatsapp) + '</a>' +
-          (done ? '' : '<button class="btn small" data-act="mark-sent" data-id="' + esc(x.id) + '">✓ ' + esc(T.markSent) + '</button>') + '</div></div>';
-      }).join('') + '</div>' : '<div class="card empty">' + esc(T.remindNone) + '</div>';
+          '<div class="actions">' + link +
+          (done ? '<button class="btn small" data-act="unmark-sent" data-id="' + esc(x.id) + '">' + esc(T.unmarkSent) + '</button>' :
+            '<button class="btn small" data-act="mark-sent" data-id="' + esc(x.id) + '">✓ ' + esc(T.markSent) + '</button>') + '</div></div>';
+      };
+      var days = [];
+      r.items.forEach(function (x) {
+        var last = days[days.length - 1];
+        if (!last || last.date !== x.date) days.push(last = { date: x.date, items: [] });
+        last.items.push(x);
+      });
+      var many = days.length > 1 || (days.length === 1 && days[0].date !== r.date);
+      body = r.items.length ? '<p class="muted" style="margin-top:0">' + esc(T.remindHelp) + '</p>' + days.map(function (d) {
+        return (many ? '<div class="section-title">' + esc(d.date === r.today ? T.today : dateLong(d.date)) + '</div>' : '') +
+          '<div class="list">' + d.items.map(card).join('') + '</div>';
+      }).join('') : '<div class="card empty">' + esc(T.remindNone) + '</div>';
       if (r.noConsent.length) {
         body += '<div class="section-title">' + esc(T.noConsent) + '</div><div class="card" style="padding:4px 14px">' +
           r.noConsent.map(function (x) { return '<p>' + esc(x.time + ' · ' + x.name + ' · ' + T.people(x.people)) + '</p>'; }).join('') + '</div>';
       }
     }
-    frame(T.remindTitle, r ? dateLong(r.date) : '', body);
+    var dates = r ? (r.dates || [r.date]) : [];
+    if (r && r.items.some(function (x) { return x.date !== dates[0]; })) dates = []; // day titles in the list say it
+    frame(T.remindTitle, dates.length ? dateLong(dates[0]) + (dates.length > 1 ? ' – ' + dateLong(dates[dates.length - 1]) : '') : '', body);
   }
 
-  function markSent(id, btn) {
+  function markSent(id, btn, undo) {
     btn.disabled = true;
-    call('remind', { id: id }).then(function (res) {
+    call('remind', { id: id, undo: !!undo }).then(function (res) {
       if (!res.ok) { btn.disabled = false; toast(res.reason === 'network' ? T.network : T.error); return; }
       loadReminders();
     });
@@ -2573,6 +2740,7 @@
         '<button class="btn block" type="submit">' + esc(T.inviteBtn) + '</button></form></div>';
     }
     body += '<p style="margin-top:28px"><button class="btn block danger" data-act="logout">' + esc(T.logout) + '</button></p>';
+    body += '<p class="muted version">' + esc(T.version(VERSION, state.start.version)) + '</p>';
     frame(T.moreTitle, restSub(), body);
   }
 
@@ -2580,6 +2748,12 @@
     var m = tableLen();
     var st = state.stats;
     var out = '<p class="sit-now">' + esc(T.sitNow(m)) + '</p>';
+    var c = state.sitClash;
+    if (c && c.clashCount) {
+      out += '<div class="hint warn"><p>' + esc(T.sitClash(c.clashCount)) + '</p><ul>' + c.clashes.map(function (x) {
+        return '<li>' + esc(T.sitClashLine(dateChip(x.date), x.table, x.first, x.second)) + '</li>';
+      }).join('') + (c.clashCount > c.clashes.length ? '<li>' + esc(T.sitClashMore(c.clashCount - c.clashes.length)) + '</li>' : '') + '</ul></div>';
+    }
     if (!st) out += '<p class="muted">' + esc(T.loading) + '</p>';
     else if (st.failed) out += '<p class="muted">' + esc(T.network) + '</p>';
     else if (st.suggest == null) out += '<p class="muted">' + esc(T.sitFew(st.count)) + '</p>';
@@ -2607,10 +2781,16 @@
     var was = state.start.tableMinutes;
     if (!m || m === tableLen()) return;
     state.start.tableMinutes = m;
+    state.sitClash = null;
     render();
     toast(T.sitSaved);
     call('minutes', { minutes: m }).then(function (res) {
-      if (res.ok) return;
+      if (res.ok) {
+        // The server lists bookings that now share a table, so the manager can move them.
+        state.sitClash = res.clashCount ? res : null;
+        if (res.clashCount && state.tab === 'more') render();
+        return;
+      }
       state.start.tableMinutes = was;
       if (state.tab === 'more') render();
       toast(res.reason === 'network' ? T.network : T.error);
@@ -2772,7 +2952,8 @@
       case 'seats-reset': resetSeats(el.dataset.t); break;
       case 'q-open': openQueue(); break;
       case 'q-here': doArrive(id, 'atvyko', el, [el.dataset.t]); break;
-      case 'unqueue': doUnqueue(id); break;
+      case 'unqueue': askUnqueue(id); break;
+      case 'unqueue-yes': closeSheet(); doUnqueue(id); break;
       case 'terrace': toggleTerrace(); break;
       case 'f-tables': keepTyped(); openPick('form'); break;
       case 'sit-use': saveMinutes(Number(el.dataset.m)); break;
@@ -2783,6 +2964,7 @@
       case 'book-again': closeSheet(); break;
       case 'see-day': closeSheet(); state.tab = 'list'; state.day = null; loadDay(el.dataset.date); break;
       case 'mark-sent': markSent(id, el); break;
+      case 'unmark-sent': markSent(id, el, true); break;
       case 'push-on': enablePush(); break;
       case 'push-on-sheet': closeSheet(); enablePush(); break;
       case 'push-off': disablePush(); break;
@@ -2810,12 +2992,14 @@
       case 'rest': if (el.dataset.r !== state.rest) switchRest(el.dataset.r); break;
       case 'logout':
         sheet('<h2>' + esc(T.logoutQ) + '</h2><p class="muted">' + esc(T.logoutText) + '</p>' +
+          (state.start.soleManager ? '<p class="hint warn">' + esc(T.logoutSole) + '</p>' : '') +
           '<div class="row"><button class="btn" data-act="close">' + esc(T.no) + '</button>' +
           '<button class="btn primary" data-act="logout-yes">' + esc(T.logoutYes) + '</button></div>');
         break;
       case 'logout-yes':
         closeSheet();
-        disablePush().then(function () { forget(); renderJoin(); });
+        // The server stops this phone's key too, so a copied key no longer works.
+        disablePush().then(function () { return call('logout'); }).then(function () { forget(); renderJoin(); });
         break;
     }
   });
@@ -2950,7 +3134,7 @@
       return switchRest(params.r).then(function () { openFrom({ view: params.view, date: params.date }); });
     }
     if (params.view === 'reminders') return switchTab('remind');
-    if (params.date) { state.tab = 'list'; state.edit = null; state.q = ''; state.found = null; state.day = null; loadDay(params.date); }
+    if (realDate(params.date)) { state.tab = 'list'; state.edit = null; state.q = ''; state.found = null; state.day = null; loadDay(params.date); }
   }
 
   if ('serviceWorker' in navigator) {
@@ -3005,6 +3189,21 @@
     return state.tab === 'book' && Array.prototype.some.call(app.querySelectorAll('form input[type=text], form input[type=tel], form textarea'),
       function (x) { return x.value.trim(); });
   }
+  // Opened without internet: once the connection is back, the app starts again with fresh data.
+  function backOnline() {
+    if (!state.offline || busy()) return false;
+    call('start').then(function (res) {
+      if (!res.ok || !state.offline) return;
+      state.offline = false;
+      daySeq++;
+      state.start = null;
+      state.day = null;
+      state.stale = false;
+      boot();
+    });
+    return true;
+  }
+
   // After midnight the app starts again on the new day, as if it had just been opened.
   function newDay() {
     if (!state.start || state.bootDay === restDay() || busy()) return false;
@@ -3024,13 +3223,14 @@
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible') return;
     checkUpdate();
-    if (newDay() || !state.start) return;
+    if (backOnline() || newDay() || !state.start) return;
     if (dayView()) loadDay(state.date);
     loadReminders();
   });
   setInterval(function () {
     if (document.visibilityState !== 'visible') return;
     checkUpdate();
+    if (backOnline()) return;
     if (newDay()) return;
     if (state.start && dayView() && !document.querySelector('.backdrop')) loadDay(state.date);
   }, 20000);
@@ -3040,10 +3240,15 @@
   function boot() {
     app.innerHTML = '<div class="empty" style="padding-top:40vh">' + esc(T.loading) + '</div>';
     return call('start').then(function (res) {
-      if (!res.ok) {
+      var cached = !res.ok && res.reason === 'network' ? offlineStart() : null;
+      if (!res.ok && !cached) {
         if (res.reason !== 'auth') app.innerHTML = '<div class="join">' + errorBox(res.reason === 'network' ? T.network : T.error) + '</div>';
         return;
       }
+      // No internet: the last saved start, and a fresh start once the connection is back.
+      state.offline = !!cached;
+      if (cached) res = cached;
+      else offlineSaveStart(res);
       var q = new URLSearchParams(location.search);
       if (q.get('r') && q.get('r') !== res.rest && res.restaurants.some(function (x) { return x.id === q.get('r'); })) {
         setRest(q.get('r'));
@@ -3052,8 +3257,9 @@
       state.start = res;
       state.bootDay = restDay();
       setRest(res.rest);
-      state.date = /^\d{4}-\d{2}-\d{2}$/.test(q.get('date') || '') ? q.get('date') : res.today;
-      if (!q.has('date')) state.tab = res.layout ? 'plan' : 'list';
+      state.date = realDate(q.get('date')) ? q.get('date') : res.today;
+      if (!realDate(q.get('date'))) state.tab = res.layout ? 'plan' : 'list';
+      if (cached) { loadDay(state.date); return; }
       // Events already in the inbox are not news for this phone.
       call('inbox', { since: 0 }).then(function (r) {
         var last = r.ok && r.events.length ? r.events[r.events.length - 1].seq : 0;
